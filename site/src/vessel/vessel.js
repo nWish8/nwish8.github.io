@@ -149,6 +149,21 @@ export function createVessel({ quality = 'high' } = {}) {
   const centre = bounds.getCenter(new Vector3());
   body.position.set(-centre.x, 0, 0);
 
+  // Attitude is the sum of two independent contributions: the steady heel the
+  // sails are holding, and the motion the swell is putting into her. Kept
+  // separate so the scroll choreography can level her for the blueprint without
+  // having to know anything about the sea state.
+  let sailHeel = 0;
+  let waveHeave = 0;
+  let wavePitch = 0;
+  let waveRoll = 0;
+
+  function applyAttitude() {
+    root.position.y = waveHeave;
+    root.rotation.x = MathUtils.degToRad(-sailHeel) + waveRoll;
+    root.rotation.z = wavePitch;
+  }
+
   const api = {
     root,
     body,
@@ -174,7 +189,23 @@ export function createVessel({ quality = 'high' } = {}) {
      * the sails belly to -z, putting the wind on the starboard side.
      */
     setHeel(degrees) {
-      root.rotation.x = MathUtils.degToRad(-degrees);
+      sailHeel = degrees;
+      applyAttitude();
+    },
+
+    /**
+     * Ride the swell. Heave in metres; pitch and roll in radians, added on top
+     * of the steady heel the sails are holding.
+     *
+     * Rotation order matters: Three's default XYZ euler applies x (heel) before
+     * z (pitch), which for a hull running along x is the right way round -- the
+     * boat lays over, then pitches about its own laid-over transverse axis.
+     */
+    setSeaState({ heave = 0, pitch = 0, roll = 0 } = {}) {
+      waveHeave = heave;
+      wavePitch = pitch;
+      waveRoll = roll;
+      applyAttitude();
     },
 
     /**

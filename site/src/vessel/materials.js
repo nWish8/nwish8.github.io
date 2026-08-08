@@ -9,6 +9,7 @@
  */
 
 import { MeshStandardMaterial, ShaderMaterial, Color, DoubleSide, AdditiveBlending } from 'three';
+import { SUN_DIRECTION } from '../scene/atmosphere.js';
 
 export const PALETTE = {
   topside: 0xe8eaec,
@@ -109,7 +110,7 @@ export function createSparMaterial() {
  * switched on only while the blueprint crossfade actually needs it.
  */
 export function createSailMaterial() {
-  return new MeshStandardMaterial({
+  const material = new MeshStandardMaterial({
     color: PALETTE.sail,
     roughness: 0.78,
     metalness: 0.0,
@@ -117,6 +118,37 @@ export function createSailMaterial() {
     transparent: false,
     opacity: 1,
   });
+
+  material.userData.uniforms = {
+    uSunWorld: { value: SUN_DIRECTION.clone() },
+    uTranslucency: { value: 0.85 },
+  };
+
+  // Sailcloth is thin enough to transmit. Without this the leeward side goes
+  // to black whenever the sun is behind the sail, which at a low golden-hour
+  // sun is most of the orbit -- it reads as a hole cut in the rig rather than
+  // as a sail. The term is deliberately crude: a wrap-around backlight, not
+  // real transmission, because the geometry is single-sided cloth with no
+  // thickness to integrate through.
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, material.userData.uniforms);
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        '#include <common>\nuniform vec3 uSunWorld;\nuniform float uTranslucency;'
+      )
+      .replace(
+        '#include <lights_fragment_end>',
+        `#include <lights_fragment_end>
+        // The shader's normal is in view space, so the world-space sun has to
+        // be brought with it rather than compared across two different bases.
+        vec3 sunView = normalize((viewMatrix * vec4(uSunWorld, 0.0)).xyz);
+        float backlit = max(dot(-normalize(normal), sunView), 0.0);
+        reflectedLight.indirectDiffuse += diffuseColor.rgb * pow(backlit, 1.7) * uTranslucency;`
+      );
+  };
+
+  return material;
 }
 
 /** Deck: a shade off the topsides so the sheer edge stays readable. */

@@ -60,39 +60,68 @@ src/
 
 ## How the environment works
 
-Tropical daylight, aiming at the Black Flag sailing look. No textures and no
-HDR environment map — it is all procedural, which is why the whole thing costs
-under 2 kB gzipped.
+Golden hour, opening in foul weather and clearing as the camera sweeps. No
+textures and no HDR environment map — it is all procedural, which is why the
+whole environment costs a couple of kB gzipped.
 
-`atmosphere.js` owns the sun direction, the palette, and a `skyColor()` GLSL
-function. **The sky dome and the water's reflections call the same function.**
-That is the load-bearing decision: hand-tuning a separate "reflection blue" is
-what makes web water look like plastic, because the horizon then reflects a
-colour the actual sky above it is not.
+**Weather is one number.** `atmosphere.js` defines a `CLEAR` and a `FOUL`
+palette and interpolates between them: sun colour and intensity, fill, ambient,
+fog density, cloud coverage, sea colour, exposure, and wave height. The director
+drives it from scroll position, 1 → 0 across the approach and orbit. Adding a
+third mood means adding a palette, not a code path.
 
-The sea is a *polar* grid centred on the vessel with exponentially growing ring
-spacing — roughly 1.5 m quads at the hull, reaching 9 km, for fewer vertices
-than a uniform 700 m plane. Each Gerstner wave fades out once the local grid is
-too coarse to resolve it, which is what stops the surface aliasing into shards.
+**One sky function.** `skyColor()` is called by both the sky dome and the
+water's reflection term. Hand-tuning a separate "reflection blue" is what makes
+web water look like plastic — the horizon ends up reflecting a colour the sky
+above it is not. At golden hour the warm band follows the sun's *bearing* around
+the horizon rather than washing the whole rim orange, which is the difference
+between light and a filter.
 
-Three things do most of the colour work, in order of how much they matter:
+**One sea state.** `waves.js` owns the spectrum and is read by both the shader
+and the CPU buoyancy sampler that floats the hull. If they each had their own,
+the boat would heave to a swell other than the one being drawn. Two things keep
+it from looking like corduroy: deep-water dispersion (`c = sqrt(gL/2π)`, so long
+swell outruns short chop and the components never re-sync) and a directional
+spreading function (long swell near the primary bearing, short chop fanned wide).
 
-1. **Upwelling** — sunlight entering a wave face, scattering, and coming back
-   out. This is the everyday tropical blue-green.
-2. **Subsurface transmission** — looking toward the sun through the back of a
-   crest so it lights right through. Without it the sea reads as cold northern
-   water no matter how blue you make it.
-3. **Sun glitter** — a detail normal from an fBm gradient. Watch the
-   `RIPPLE_SLOPE` constant: the raw gradient is roughly a 60° tilt per pixel,
-   which randomises every reflection and averages the whole sea to flat sky.
+`baseAmplitude` in `waves.js` sets the sea state. Surface variance is
+`sum(A²)/2`, so significant wave height is `4·sqrt(that)` — currently ~4.3 m,
+going to ~6.7 m in the murk.
 
-Islands are low-poly vertex-coloured heightfields with a beach/scrub/canopy
-ramp, hazed by exponential-squared fog. They also feed shoal positions to the
-water shader, which is where the turquoise shallows and the surf line come from.
+The sea mesh is a *polar* grid centred on the vessel with exponentially growing
+ring spacing — roughly 1.5 m quads at the hull, reaching 9 km, for fewer
+vertices than a uniform 700 m plane. Each wave fades once the local grid is too
+coarse to resolve it, which is what stops the surface aliasing into shards.
 
-To change the time of day, edit `SUN_DIRECTION` and the palette in
-`atmosphere.js` — the key light, specular track, cloud lighting and water all
-derive from them.
+Colour, in order of how much it matters:
+
+1. **Upwelling** — sunlight entering a wave face, scattering, returning. The
+   everyday blue-green.
+2. **Subsurface transmission** — looking toward the sun through a backlit crest.
+   Without it the sea reads as cold northern water however blue you make it.
+3. **Sun glitter** — a detail normal from an fBm gradient. Watch
+   `RIPPLE_SLOPE`: the raw gradient is roughly a 60° tilt per pixel, which
+   randomises every reflection and averages the whole sea to flat sky.
+
+**The wake displaces geometry, not just colour.** A painted foam V reads as a
+decal. `GLSL_WAKE` is shared verbatim between the vertex shader (which pushes a
+bow wave up, digs a hollow under the transom, and stands the divergent arms out
+at the Kelvin angle) and the fragment shader (which foams it), so the white
+water always sits exactly on the geometry that made it. The hull stays at the
+origin and the wave field slides aft past it — the camera orbits the boat, so
+translating the boat would drag the framing with it.
+
+Islands are low-poly heightfields built from *ridged* fBm (plain fBm gives
+rounded lumps; ridged gives volcanic crests, which is all that carries at
+range). Geometry stays cheap and everything that reads as detail — beach band,
+noisy tree line, rock on steep faces, canopy mottling — is done in the fragment
+shader, where it costs a few ALU on a few hundred pixels instead of thousands of
+vertices. They also feed shoal positions to the water, which is where the
+turquoise shallows and the surf line come from.
+
+To change the time of day, edit `SUN_DIRECTION` and the `CLEAR` palette — key
+light, specular track, cloud lighting, island shading and water all derive from
+them.
 
 ## Content you still need to write
 
@@ -109,7 +138,7 @@ Measured on the production build:
 | | gzipped |
 |---|---|
 | Blocking first paint (HTML + CSS + app JS) | **16.9 kB** |
-| Deferred 3D (Three.js + GSAP + Lenis + scene) | 188.3 kB |
+| Deferred 3D (Three.js + GSAP + Lenis + scene) | 192.6 kB |
 | Reduced-motion / no-WebGL visitors | **17.2 kB, no Three.js at all** |
 
 60 fps median with no frame spikes at both the high and medium tiers, measured

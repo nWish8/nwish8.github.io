@@ -282,8 +282,8 @@ async function mountVoyage() {
   visibility.observe(document.querySelector('.voyage'));
   document.addEventListener('visibilitychange', () => stage.setRunning(!document.hidden));
 
-  stage.start((elapsed) => {
-    director.idle(elapsed);
+  stage.start((elapsed, delta) => {
+    director.idle(elapsed, delta);
     if (labelHost.dataset.active !== 'true') return;
     for (const { anchor, el } of labels) {
       const { left, top, behind } = director.project(anchor.position);

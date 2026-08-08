@@ -8,9 +8,10 @@
  */
 
 import { Vector3, MathUtils, Color } from 'three';
-import { remapSmooth, remap, clamp } from '../lib/curves.js';
-import { ATMOSPHERE } from './atmosphere.js';
+import { remapSmooth, remap, clamp, lerp } from '../lib/curves.js';
 import { PALETTE } from '../vessel/materials.js';
+import { surfaceHeight } from './waves.js';
+import { BOAT_SPEED } from './environment.js';
 
 /**
  * Act boundaries in scroll progress. Kept as named constants because the
@@ -56,12 +57,31 @@ export function createDirector({ stage, vessel, onState }) {
   // rather than from the live position -- adding to the live position every
   // frame integrates the drift instead of oscillating around it.
   const base = new Vector3();
-  const skyColor = ATMOSPHERE.skyHorizon.clone();
+  const skyColor = new Color();
   const blueprintColor = new Color(PALETTE.blueprintBg);
   const scratch = new Color();
 
   let progress = 0;
   let lastAct = null;
+  let weather = 1;
+
+  // Smoothed vessel attitude. A 45 m displacement hull has far too much inertia
+  // to conform to every wavelet, so the sampled sea surface is a *target* the
+  // boat is eased toward rather than a position it is snapped to. Snapping
+  // reads as vibration, not as a boat.
+  const attitude = { heave: 0, pitch: 0, roll: 0 };
+
+  // Where the hull is "floated" from: fore and aft on the centreline for pitch,
+  // port and starboard for roll. Inboard of the extremities, because the ends
+  // of a fine hull carry little buoyancy and should not dominate the response.
+  const halfLength = vessel.length * 0.5;
+  const PROBE = {
+    bow: -halfLength * 0.72,
+    stern: halfLength * 0.72,
+    beam: 3.4,
+  };
+  const RESPONSE = { heave: 0.85, pitch: 0.62, roll: 0.55 };
+  const SMOOTHING = 2.6; // per second; higher follows the sea more closely
 
   /**
    * Distance at which `subject` fills `fill` of the frame.
@@ -157,6 +177,12 @@ export function createDirector({ stage, vessel, onState }) {
         : remapSmooth(progress, ACTS.settle[0], ACTS.blueprint[0] + 0.06, 15, 0);
     vessel.setHeel(heel);
 
+    // Weather. The sequence opens in murk and clears as the camera comes round,
+    // so the golden hour is a reveal rather than the opening state. Applied
+    // before the blueprint fade, which then overrides fog and opacity on top.
+    weather = remapSmooth(progress, ACTS.approach[1] * 0.4, ACTS.orbit[1] * 0.92, 1, 0);
+    stage.applyWeather(weather);
+
     // Blueprint crossfade.
     const bp = remapSmooth(progress, ACTS.blueprint[0], ACTS.blueprint[1] - 0.02, 0, 1);
     vessel.setBlueprint(bp);
@@ -164,20 +190,25 @@ export function createDirector({ stage, vessel, onState }) {
     // Sea, sky and islands all recede as the drawing takes over. Islands lead
     // slightly so the horizon empties before the water does -- the reverse
     // leaves them hanging in a void for a moment.
+    stage.water.material.uniforms.uWakeStrength.value = (1 - bp) * remapSmooth(progress, ACTS.blueprint[0], ACTS.blueprint[0] + 0.08, 1, 0);
     stage.water.material.uniforms.uOpacity.value = 1 - bp;
-    stage.water.material.uniforms.uWakeStrength.value = remapSmooth(progress, 0, ACTS.orbit[1], 1, 0.45) * (1 - bp);
     stage.water.mesh.visible = bp < 0.99;
     stage.sky.material.uniforms.uOpacity.value = 1 - bp;
     stage.sky.mesh.visible = bp < 0.99;
     stage.islands?.setOpacity(clamp(1 - bp * 1.35, 0, 1));
 
+    // applyWeather has just set these to the weather's own values; fade them on
+    // toward the drawing ground from there.
+    skyColor.copy(stage.palette.horizon);
     scratch.copy(skyColor).lerp(blueprintColor, bp);
     stage.scene.background.copy(scratch);
     if (stage.scene.fog) {
       stage.scene.fog.color.copy(scratch);
       // Thin the haze right out for the drawing; a lines plan has no weather.
-      stage.scene.fog.density = remap(bp, 0, 1, ATMOSPHERE.fogDensity, 0.000004);
+      stage.scene.fog.density = remap(bp, 0, 1, stage.palette.fogDensity, 0.000004);
     }
+    stage.water.material.uniforms.uFogColor.value.copy(scratch);
+    stage.water.material.uniforms.uFogDensity.value = stage.scene.fog.density;
 
     const act = actFor(progress);
     if (act !== lastAct) {
@@ -188,8 +219,46 @@ export function createDirector({ stage, vessel, onState }) {
     }
   }
 
+  /**
+   * Float the hull on the swell.
+   *
+   * Four probes on the sea surface -- fore, aft, port, starboard -- give heave
+   * from their mean and pitch/roll from the differences across the hull. This
+   * reads the *same* spectrum the water shader displaces, so the boat sits in
+   * the waves that are actually drawn rather than in a parallel sea of its own.
+   *
+   * Called every frame with the real frame delta, so the smoothing is
+   * framerate-independent.
+   */
+  function rideSwell(elapsed, delta) {
+    const amount = 1 - clamp((progress - ACTS.settle[0]) / (ACTS.blueprint[0] - ACTS.settle[0]), 0, 1);
+    const waves = stage.spectrum;
+    const scale = stage.palette.waveScale * amount;
+    const flow = elapsed * BOAT_SPEED;
+
+    const h = (x, z) => surfaceHeight(waves, x, z, elapsed, scale, flow);
+    const bow = h(PROBE.bow, 0);
+    const stern = h(PROBE.stern, 0);
+    const port = h(0, -PROBE.beam);
+    const stbd = h(0, PROBE.beam);
+
+    const targetHeave = ((bow + stern + port + stbd) / 4) * RESPONSE.heave;
+    // rotation.z > 0 lifts the stern; rotation.x > 0 puts starboard down.
+    const targetPitch = Math.atan2(stern - bow, PROBE.stern - PROBE.bow) * RESPONSE.pitch;
+    const targetRoll = Math.atan2(port - stbd, PROBE.beam * 2) * RESPONSE.roll;
+
+    const k = 1 - Math.exp(-SMOOTHING * Math.min(delta, 0.1));
+    attitude.heave = lerp(attitude.heave, targetHeave, k);
+    attitude.pitch = lerp(attitude.pitch, targetPitch, k);
+    attitude.roll = lerp(attitude.roll, targetRoll, k);
+
+    vessel.setSeaState(attitude);
+  }
+
   /** Small idle drift so a stationary scene still feels alive. */
-  function idle(elapsed) {
+  function idle(elapsed, delta = 0.016) {
+    rideSwell(elapsed, delta);
+
     const amount = 1 - clamp(progress / ACTS.blueprint[0], 0, 1);
     if (amount <= 0.001) return;
     stage.camera.position.set(
