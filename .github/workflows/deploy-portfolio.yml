@@ -1,0 +1,63 @@
+# Builds site/ and publishes it to GitHub Pages.
+#
+# Manual trigger ONLY. There is deliberately no `push` trigger: the live site is
+# still the old build in the repo root, and this workflow replaces what
+# nwish8.github.io serves. Adding `on: push` would deploy the moment anything
+# lands on main.
+#
+# Before the first run: Settings -> Pages -> Source: GitHub Actions.
+name: Deploy portfolio
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Never run two deploys at once; let an in-flight one finish rather than
+# cancelling it half way through publishing.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - name: Install
+        run: npm ci
+        working-directory: site
+
+      - name: Validate hull geometry
+        run: npm run check
+        working-directory: site
+
+      - name: Build
+        run: npm run build
+        working-directory: site
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

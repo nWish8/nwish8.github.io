@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Nick Wishart — Yacht Engineer &amp; Electrical Engineer</title>
+    <meta
+      name="description"
+      content="Electrical and electronic engineer (Stellenbosch) working as a yacht engineer. Ship's electrical distribution, hydraulics and planned maintenance on large sailing yachts."
+    />
+    <meta name="theme-color" content="#05090d" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./images/favicon-32.png" />
+    <link rel="apple-touch-icon" href="./images/apple-touch-icon.png" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Nick Wishart — Yacht Engineer" />
+    <meta
+      property="og:description"
+      content="Electrical and electronic engineer working as a yacht engineer. Systems, not just certificates."
+    />
+    <meta property="og:image" content="./images/pic01.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+
+  <body>
+    <a class="skip-link" href="#systems">Skip to systems experience</a>
+
+    <header class="topbar">
+      <a class="topbar__mark" href="#top"><b>Nick Wishart</b> <span>/ Engineer</span></a>
+      <nav class="topbar__links" aria-label="Primary">
+        <a class="topbar__nav-link" href="#systems">Systems</a>
+        <a class="topbar__nav-link" href="#track">Track record</a>
+        <a class="topbar__nav-link" href="#credentials">Credentials</a>
+        <a class="btn" href="#contact">Contact</a>
+      </nav>
+    </header>
+
+    <main id="top">
+      <!-- ------------------------------------------------------------ intro -->
+      <section class="intro">
+        <div class="intro__media">
+          <picture>
+            <source srcset="./images/pic01.webp" type="image/webp" />
+            <img src="./images/pic01.jpg" width="1200" height="1200" alt="" fetchpriority="high" />
+          </picture>
+        </div>
+        <div class="shell intro__inner">
+          <h1 class="intro__name">Nick Wishart</h1>
+          <p class="intro__role">Electrical &amp; Electronic Engineer · Yacht Engineer</p>
+          <p class="intro__blurb">
+            A degree in electrical and electronic engineering, and the sea time to apply it.
+            I read a yacht as a set of interacting systems — generation, distribution,
+            hydraulics, and the maintenance regime that keeps them running offshore.
+          </p>
+          <div class="intro__actions">
+            <a class="btn btn--solid" href="#systems">See the systems</a>
+            <a class="btn" href="#contact">Get in touch</a>
+          </div>
+          <p class="intro__scroll">Scroll</p>
+        </div>
+      </section>
+
+      <!-- ----------------------------------------------------------- voyage -->
+      <section class="voyage" id="voyage" aria-label="Vessel systems walkthrough">
+        <div class="voyage__viewport">
+          <canvas class="voyage__canvas" id="scene" aria-hidden="true"></canvas>
+
+          <div class="voyage__labels" id="dimLabels" aria-hidden="true"></div>
+
+          <!-- Drawing title block, shown with the lines plan. -->
+          <div class="titleblock" id="titleBlock" aria-hidden="true">
+            <div class="titleblock__row"><span>Vessel</span><b>45 m Sloop</b></div>
+            <div class="titleblock__row"><span>Drawing</span><b>Lines plan</b></div>
+            <div class="titleblock__row"><span>Stations</span><b>21</b></div>
+            <div class="titleblock__row"><span>Datum</span><b>DWL</b></div>
+            <div class="titleblock__row"><span>Units</span><b>Metres</b></div>
+          </div>
+
+          <ol class="voyage__progress" id="actProgress" aria-hidden="true">
+            <li data-act="approach">Underway</li>
+            <li data-act="orbit">Around the hull</li>
+            <li data-act="settle">Profile</li>
+            <li data-act="blueprint">Lines plan</li>
+            <li data-act="systems">Systems</li>
+          </ol>
+
+          <div class="shell">
+            <div class="voyage__caption" data-caption="approach">
+              <p class="eyebrow">45 m Sloop</p>
+              <h2>Forty-five metres, pressed up and driving.</h2>
+              <p>
+                The boats I work on are carbon sloops in the 40–50 metre range: deep lifting
+                keels, captive winches, and everything loaded.
+              </p>
+            </div>
+            <div class="voyage__caption" data-caption="orbit">
+              <p class="eyebrow">Around the hull</p>
+              <h2>Every system on board has to survive this.</h2>
+              <p>
+                Motion, salt, heel and vibration. Equipment that is fine alongside fails at
+                sea, and the engineer is the one who finds out why.
+              </p>
+            </div>
+            <div class="voyage__caption" data-caption="settle">
+              <p class="eyebrow">Profile</p>
+              <h2>Strip the paint off and you get a drawing.</h2>
+              <p>Which is how I was taught to look at it in the first place.</p>
+            </div>
+            <div class="voyage__caption" data-caption="blueprint">
+              <p class="eyebrow">Lines plan</p>
+              <h2>Stations, waterlines, buttocks.</h2>
+              <p>
+                This hull is generated from its own curve tables, so the drawing you are
+                looking at is the construction geometry — not a wireframe of a model.
+              </p>
+            </div>
+            <div class="voyage__caption" data-caption="systems">
+              <p class="eyebrow">Specialisms</p>
+              <h2>Electrical. Hydraulic. Mechanical.</h2>
+              <p>The three I own, and the ones the rest of the boat depends on.</p>
+            </div>
+          </div>
+
+          <!-- Shown instead of the canvas when 3D is unavailable or unwanted. -->
+          <div class="shell voyage__fallback">
+            <picture>
+              <source srcset="./images/pic02.webp" type="image/webp" />
+              <img src="./images/pic02.jpg" width="1024" height="768" alt="Sailing yacht under way" loading="lazy" />
+            </picture>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------------------------------------------------------- systems -->
+      <section class="section" id="systems">
+        <div class="shell">
+          <header class="section__head">
+            <p class="eyebrow">Specialisms</p>
+            <h2 class="section__title">The systems I own</h2>
+            <p class="lede">
+              Schematics drawn to convention, and the case notes behind them. The diagrams are
+              interactive — select a region to jump to the relevant note.
+            </p>
+          </header>
+
+          <div class="systems__tabs" role="tablist" aria-label="Systems"></div>
+          <div id="systemPanels"></div>
+        </div>
+      </section>
+
+      <!-- ------------------------------------------------------------ track -->
+      <section class="section" id="track">
+        <div class="shell">
+          <header class="section__head">
+            <p class="eyebrow">Track record</p>
+            <h2 class="section__title">Where the hours came from</h2>
+            <p class="lede">
+              Framed by the systems owned rather than by dates. Full sea service record and
+              references available on request.
+            </p>
+          </header>
+
+          <div class="track">
+            <article class="track__item" data-reveal>
+              <p class="track__when">Most recent</p>
+              <div class="track__what">
+                <h3>SY Visione</h3>
+                <p>
+                  Sole engineer on a 45 m carbon sloop. Responsible for the whole engineering
+                  department: generation and distribution, hydraulics, propulsion, watermakers,
+                  HVAC, and the planned maintenance system behind them.
+                </p>
+              </div>
+              <div>
+                <p class="track__role">Sole Engineer</p>
+                <div class="track__tags">
+                  <span>Electrical</span><span>Hydraulic</span><span>PMS</span><span>Sole charge</span>
+                </div>
+              </div>
+            </article>
+
+            <article class="track__item" data-reveal>
+              <p class="track__when">Prior</p>
+              <div class="track__what">
+                <h3>Cape Mushrooms</h3>
+                <p>
+                  Operations and maintenance across a production facility — plant reliability,
+                  fault-finding on controls and environmental systems, and keeping continuous
+                  processes running.
+                </p>
+              </div>
+              <div>
+                <p class="track__role">Operations &amp; Maintenance</p>
+                <div class="track__tags"><span>Controls</span><span>Reliability</span><span>Plant</span></div>
+              </div>
+            </article>
+
+            <article class="track__item" data-reveal>
+              <p class="track__when">Prior</p>
+              <div class="track__what">
+                <h3>Sinapi Biomedical</h3>
+                <p>
+                  Mechanical design and fabrication of production line equipment in a regulated
+                  medical device environment, where documentation and repeatability matter as
+                  much as the build.
+                </p>
+              </div>
+              <div>
+                <p class="track__role">Design &amp; Fabrication</p>
+                <div class="track__tags"><span>Design</span><span>Fabrication</span><span>Regulated</span></div>
+              </div>
+            </article>
+
+            <article class="track__item" data-reveal>
+              <p class="track__when">Education</p>
+              <div class="track__what">
+                <h3>Stellenbosch University</h3>
+                <p>
+                  BEng Electrical &amp; Electronic Engineering. Thesis on energy-efficient
+                  routing protocols for wireless sensor networks in vineyards — an adaptive
+                  algorithm using battery level, signal strength, distance and priority to cut
+                  energy overhead across a scalable network.
+                </p>
+              </div>
+              <div>
+                <p class="track__role">BEng (E&amp;E)</p>
+                <div class="track__tags"><span>Power</span><span>Embedded</span><span>Networks</span></div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- ------------------------------------------------------ credentials -->
+      <section class="section" id="credentials">
+        <div class="shell">
+          <header class="section__head">
+            <p class="eyebrow">Credentials</p>
+            <h2 class="section__title">Tickets and qualifications</h2>
+            <p class="lede">
+              Currently building sea time toward SV EOOW. Certificates are held privately and
+              sent on request — ask and you will have them the same day.
+            </p>
+          </header>
+
+          <div class="creds">
+            <div class="cred"><p class="cred__name">BEng Electrical &amp; Electronic Engineering</p><p class="cred__body">Stellenbosch University</p><p class="cred__status">Held</p></div>
+            <div class="cred"><p class="cred__name">AEC 1 &amp; 2</p><p class="cred__body">Approved Engine Course</p><p class="cred__status">Held</p></div>
+            <div class="cred"><p class="cred__name">STCW Basic Safety Training</p><p class="cred__body">PST · EFA · MFFP · PSSR · PDSD</p><p class="cred__status">Valid to Jan 2030</p></div>
+            <div class="cred"><p class="cred__name">ENG1 Medical</p><p class="cred__body">MCA seafarer medical</p><p class="cred__status">Valid to Feb 2027</p></div>
+            <div class="cred"><p class="cred__name">RYA Day Skipper</p><p class="cred__body">Royal Yachting Association</p><p class="cred__status">Held</p></div>
+            <div class="cred"><p class="cred__name">RYA ICC</p><p class="cred__body">International Certificate of Competence</p><p class="cred__status">Valid to May 2027</p></div>
+            <div class="cred"><p class="cred__name">RYA Powerboat Level 2</p><p class="cred__body">Tender operation</p><p class="cred__status">Held</p></div>
+            <div class="cred"><p class="cred__name">RYA SRC</p><p class="cred__body">Short Range Certificate, VHF/DSC</p><p class="cred__status">Held</p></div>
+            <div class="cred"><p class="cred__name">SV EOOW</p><p class="cred__body">Engineer Officer of the Watch (sail)</p><p class="cred__status">In progress</p></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------------------------------------------------------- contact -->
+      <section class="section" id="contact">
+        <div class="shell contact">
+          <div>
+            <p class="eyebrow">Contact</p>
+            <h2 class="section__title">Available for engineering positions</h2>
+            <p class="prose">
+              Sailing yachts preferred, motor considered. Happy to talk through any of the
+              systems above in detail — including the parts that went wrong.
+            </p>
+            <div class="contact__lines" id="contactLines"></div>
+          </div>
+          <div class="intro__actions">
+            <a class="btn btn--solid" href="./cv.pdf" id="cvLink">Download CV</a>
+          </div>
+        </div>
+
+        <div class="shell">
+          <div class="foot">
+            <p>© Nick Wishart <span id="year">2026</span></p>
+            <ul>
+              <li><a href="https://www.yotspot.com/user-profile/157232.html?pass=4b2e4ttz" target="_blank" rel="noopener">Yotspot</a></li>
+              <li><a href="https://www.instagram.com/nickwish_/" target="_blank" rel="noopener">Instagram</a></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
