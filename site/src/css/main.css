@@ -160,14 +160,34 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 }
 .voyage__canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 
+/*
+  Legibility scrim. The sea is bright turquoise in full sun, and white text laid
+  straight onto it is unreadable. A gradient wash anchored to the bottom-left
+  buys contrast without a panel that would fight the photography.
+*/
+.voyage__scrim {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background:
+    linear-gradient(to top, rgba(4, 12, 20, 0.82) 0%, rgba(4, 12, 20, 0.45) 22%, rgba(4, 12, 20, 0) 48%),
+    linear-gradient(to right, rgba(4, 12, 20, 0.55) 0%, rgba(4, 12, 20, 0) 45%);
+}
+
 .voyage__caption {
   position: absolute; left: var(--gutter); bottom: clamp(3rem, 10vh, 6rem);
   max-width: min(38ch, 80vw); z-index: 2;
   opacity: 0; transform: translateY(14px);
-  transition: opacity 0.6s var(--ease), transform 0.6s var(--ease);
+  /*
+    Captions share one position, so a symmetric cross-fade renders two of them
+    stacked and unreadable for the duration. The outgoing one leaves quickly and
+    the incoming one waits for it.
+  */
+  transition: opacity 0.22s var(--ease), transform 0.22s var(--ease);
   pointer-events: none;
 }
-.voyage__caption[data-active='true'] { opacity: 1; transform: none; }
+.voyage__caption[data-active='true'] {
+  opacity: 1; transform: none;
+  transition: opacity 0.5s var(--ease) 0.2s, transform 0.5s var(--ease-out) 0.2s;
+}
 .voyage__caption h2 { font-size: var(--step-2); margin-bottom: 0.7rem; }
 .voyage__caption p { color: var(--ink-soft); font-size: var(--step-0); }
 .voyage__caption .eyebrow { margin-bottom: 0.7rem; }
@@ -211,7 +231,12 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   z-index: 2; display: grid; gap: 0.75rem; font-family: var(--font-mono);
   font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase;
 }
-.voyage__progress li { display: flex; align-items: center; gap: 0.6rem; justify-content: flex-end; color: var(--ink-faint); transition: color 0.3s var(--ease); }
+.voyage__progress li {
+  display: flex; align-items: center; gap: 0.6rem; justify-content: flex-end;
+  color: var(--ink-soft); transition: color 0.3s var(--ease);
+  /* Sits over open water with no scrim behind it. */
+  text-shadow: 0 1px 6px rgba(4, 12, 20, 0.85);
+}
 .voyage__progress li::after { content: ''; width: 20px; height: 1px; background: currentColor; }
 .voyage__progress li[data-active='true'] { color: var(--brass); }
 .voyage__progress li[data-active='true']::after { width: 34px; }
@@ -347,8 +372,10 @@ body[data-static='true'] .voyage { height: auto; }
 body[data-static='true'] .voyage__viewport { position: relative; height: auto; padding-block: var(--section-y); }
 body[data-static='true'] .voyage__canvas,
 body[data-static='true'] .voyage__progress,
+body[data-static='true'] .voyage__scrim,
 body[data-static='true'] .titleblock,
 body[data-static='true'] .voyage__labels { display: none; }
+body[data-static='true'] .voyage__caption[data-active='true'] { transition: none; }
 body[data-static='true'] .voyage__caption {
   position: static; opacity: 1; transform: none; max-width: var(--measure);
   margin-inline: auto; margin-bottom: 2.5rem; pointer-events: auto;

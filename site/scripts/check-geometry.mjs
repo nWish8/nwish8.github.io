@@ -186,5 +186,61 @@ console.log('\nappendages and rig');
   }
 }
 
+console.log('\nsea surface');
+{
+  const { radialSeaGeometry } = await import('../src/scene/environment.js');
+  // Production parameters. Testing a coarser grid would assert nothing useful
+  // about the spacing the shipped scene actually has.
+  const SEGMENTS = 160;
+  const RINGS = 240;
+  const g = radialSeaGeometry({ maxRadius: 9000, rings: RINGS, segments: SEGMENTS });
+  const pos = g.getAttribute('position');
+  const idx = g.index.array;
+
+  const bad = [...pos.array].filter((v) => !Number.isFinite(v)).length;
+  check('sea: all positions finite', bad === 0, `${bad} bad`);
+
+  // Ring spacing must grow outward -- the whole point of the polar grid is fine
+  // quads at the vessel and coarse ones at the horizon.
+  const radiusOf = (ring) => Math.hypot(pos.getX(ring * SEGMENTS), pos.getZ(ring * SEGMENTS));
+  const near = radiusOf(2) - radiusOf(1);
+  const far = radiusOf(RINGS) - radiusOf(RINGS - 1);
+  check('sea: ring spacing grows with radius', far > near * 50, `${near.toFixed(2)} m near vs ${far.toFixed(0)} m far`);
+  check('sea: innermost quads resolve the 13 m shortest wave', near < 2.5, `${near.toFixed(2)} m`);
+  check('sea: reaches the horizon', radiusOf(RINGS) > 8000, `${radiusOf(RINGS).toFixed(0)} m`);
+
+  // Winding. Every triangle must be counter-clockwise seen from above, i.e. its
+  // geometric normal points +y. Backwards winding culls the entire sea and
+  // leaves you looking through it at the sky -- which does not look like a
+  // winding bug when you see it, so it is worth an assertion.
+  //
+  // The innermost ring sits at r = 0, so its quads collapse to zero area. Those
+  // are expected and are never rasterised; they are excluded rather than
+  // allowed to mask a genuine reversal elsewhere.
+  let upward = 0;
+  let degenerate = 0;
+  const tris = idx.length / 3;
+  for (let t = 0; t < tris; t++) {
+    const [i0, i1, i2] = [idx[t * 3], idx[t * 3 + 1], idx[t * 3 + 2]];
+    const ax = pos.getX(i1) - pos.getX(i0);
+    const az = pos.getZ(i1) - pos.getZ(i0);
+    const bx = pos.getX(i2) - pos.getX(i0);
+    const bz = pos.getZ(i2) - pos.getZ(i0);
+    const normalY = az * bx - ax * bz; // +y component of edge cross product
+    if (Math.abs(normalY) < 1e-9) degenerate++;
+    else if (normalY > 0) upward++;
+  }
+  check(
+    'sea: every non-degenerate triangle is wound front-face-up',
+    upward === tris - degenerate,
+    `${upward} up, ${tris - degenerate - upward} reversed, ${degenerate} degenerate`
+  );
+  check(
+    'sea: degeneracy confined to the r=0 centre ring',
+    degenerate === SEGMENTS,
+    `${degenerate} degenerate vs ${SEGMENTS} expected`
+  );
+}
+
 console.log(`\n${checks - failures}/${checks} checks passed\n`);
 process.exit(failures === 0 ? 0 : 1);

@@ -9,7 +9,7 @@
 
 import { Vector3, MathUtils, Color } from 'three';
 import { remapSmooth, remap, clamp } from '../lib/curves.js';
-import { SKY_HORIZON } from './environment.js';
+import { ATMOSPHERE } from './atmosphere.js';
 import { PALETTE } from '../vessel/materials.js';
 
 /**
@@ -56,7 +56,7 @@ export function createDirector({ stage, vessel, onState }) {
   // rather than from the live position -- adding to the live position every
   // frame integrates the drift instead of oscillating around it.
   const base = new Vector3();
-  const skyColor = new Color(SKY_HORIZON);
+  const skyColor = ATMOSPHERE.skyHorizon.clone();
   const blueprintColor = new Color(PALETTE.blueprintBg);
   const scratch = new Color();
 
@@ -84,16 +84,21 @@ export function createDirector({ stage, vessel, onState }) {
         ? CAM.approachAzimuth
         : remapSmooth(p, ACTS.orbit[0], ACTS.settle[1], CAM.approachAzimuth, CAM.orbitEndAzimuth);
 
-    // Elevation: wave height on approach, up and over during the orbit, then
-    // down to a true profile view for the blueprint.
+    // Elevation: near wave height on approach, lifting a little through the
+    // orbit, then down to a true profile view for the blueprint.
+    //
+    // Kept low deliberately. Past roughly 15 degrees the horizon leaves the top
+    // of the frame and the shot becomes a boat on an empty blue field -- the
+    // islands and the sky, which are most of the atmosphere, stop being visible
+    // at all.
     let elevation;
     if (p < ACTS.orbit[0]) {
-      elevation = remapSmooth(p, 0, ACTS.orbit[0], 3.5, 6);
+      elevation = remapSmooth(p, 0, ACTS.orbit[0], 3.0, 5.0);
     } else if (p < ACTS.orbit[1]) {
       const mid = (p - ACTS.orbit[0]) / (ACTS.orbit[1] - ACTS.orbit[0]);
-      elevation = 6 + Math.sin(mid * Math.PI) * 18;
+      elevation = 5 + Math.sin(mid * Math.PI) * 8.5;
     } else {
-      elevation = remapSmooth(p, ACTS.settle[0], ACTS.blueprint[1], 6, 0);
+      elevation = remapSmooth(p, ACTS.settle[0], ACTS.blueprint[1], 5, 0);
     }
 
     const rApproach = radiusFor(SUBJECT.full, FILL.approach);
@@ -156,19 +161,22 @@ export function createDirector({ stage, vessel, onState }) {
     const bp = remapSmooth(progress, ACTS.blueprint[0], ACTS.blueprint[1] - 0.02, 0, 1);
     vessel.setBlueprint(bp);
 
-    // Sea and sky recede as the drawing takes over.
+    // Sea, sky and islands all recede as the drawing takes over. Islands lead
+    // slightly so the horizon empties before the water does -- the reverse
+    // leaves them hanging in a void for a moment.
     stage.water.material.uniforms.uOpacity.value = 1 - bp;
     stage.water.material.uniforms.uWakeStrength.value = remapSmooth(progress, 0, ACTS.orbit[1], 1, 0.45) * (1 - bp);
     stage.water.mesh.visible = bp < 0.99;
     stage.sky.material.uniforms.uOpacity.value = 1 - bp;
     stage.sky.mesh.visible = bp < 0.99;
+    stage.islands?.setOpacity(clamp(1 - bp * 1.35, 0, 1));
 
     scratch.copy(skyColor).lerp(blueprintColor, bp);
     stage.scene.background.copy(scratch);
     if (stage.scene.fog) {
       stage.scene.fog.color.copy(scratch);
-      stage.scene.fog.near = remap(bp, 0, 1, 140, 900);
-      stage.scene.fog.far = remap(bp, 0, 1, 430, 2000);
+      // Thin the haze right out for the drawing; a lines plan has no weather.
+      stage.scene.fog.density = remap(bp, 0, 1, ATMOSPHERE.fogDensity, 0.000004);
     }
 
     const act = actFor(progress);

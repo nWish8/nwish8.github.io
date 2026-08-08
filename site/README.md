@@ -50,11 +50,49 @@ src/
     vessel.js           assembly; setHeel / setBlueprint
   scene/
     capability.js       device probes (no Three.js import — see below)
+    atmosphere.js       <- sun, palette, shared sky/noise GLSL
     stage.js            renderer, camera, lights
     environment.js      Gerstner sea, sky dome
+    islands.js          procedural archipelago
     director.js         scroll -> camera choreography
   systems/schematics.js the three system diagrams + case notes
 ```
+
+## How the environment works
+
+Tropical daylight, aiming at the Black Flag sailing look. No textures and no
+HDR environment map — it is all procedural, which is why the whole thing costs
+under 2 kB gzipped.
+
+`atmosphere.js` owns the sun direction, the palette, and a `skyColor()` GLSL
+function. **The sky dome and the water's reflections call the same function.**
+That is the load-bearing decision: hand-tuning a separate "reflection blue" is
+what makes web water look like plastic, because the horizon then reflects a
+colour the actual sky above it is not.
+
+The sea is a *polar* grid centred on the vessel with exponentially growing ring
+spacing — roughly 1.5 m quads at the hull, reaching 9 km, for fewer vertices
+than a uniform 700 m plane. Each Gerstner wave fades out once the local grid is
+too coarse to resolve it, which is what stops the surface aliasing into shards.
+
+Three things do most of the colour work, in order of how much they matter:
+
+1. **Upwelling** — sunlight entering a wave face, scattering, and coming back
+   out. This is the everyday tropical blue-green.
+2. **Subsurface transmission** — looking toward the sun through the back of a
+   crest so it lights right through. Without it the sea reads as cold northern
+   water no matter how blue you make it.
+3. **Sun glitter** — a detail normal from an fBm gradient. Watch the
+   `RIPPLE_SLOPE` constant: the raw gradient is roughly a 60° tilt per pixel,
+   which randomises every reflection and averages the whole sea to flat sky.
+
+Islands are low-poly vertex-coloured heightfields with a beach/scrub/canopy
+ramp, hazed by exponential-squared fog. They also feed shoal positions to the
+water shader, which is where the turquoise shallows and the surf line come from.
+
+To change the time of day, edit `SUN_DIRECTION` and the palette in
+`atmosphere.js` — the key light, specular track, cloud lighting and water all
+derive from them.
 
 ## Content you still need to write
 
@@ -70,9 +108,12 @@ Measured on the production build:
 
 | | gzipped |
 |---|---|
-| Blocking first paint (HTML + CSS + app JS) | **16.8 kB** |
-| Deferred 3D (Three.js + GSAP + Lenis + scene) | 186.5 kB |
-| Reduced-motion / no-WebGL visitors | **10.2 kB, no Three.js at all** |
+| Blocking first paint (HTML + CSS + app JS) | **16.9 kB** |
+| Deferred 3D (Three.js + GSAP + Lenis + scene) | 188.3 kB |
+| Reduced-motion / no-WebGL visitors | **17.2 kB, no Three.js at all** |
+
+60 fps median with no frame spikes at both the high and medium tiers, measured
+in-browser over 100 frames. Not yet measured on real phone hardware.
 
 The capability probe lives in its own module with no Three.js import
 specifically so that last row holds. If you ever move those functions back into
