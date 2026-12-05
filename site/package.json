@@ -1,19 +1,13 @@
 {
   "name": "nwish8-portfolio",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0",
   "type": "module",
-  "description": "Scroll-driven engineering portfolio for Nick Wishart",
+  "description": "Engineering portfolio for Nick Wishart",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview",
-    "check": "node scripts/check-geometry.mjs"
-  },
-  "dependencies": {
-    "gsap": "^3.13.0",
-    "lenis": "^1.3.11",
-    "three": "^0.181.0"
+    "preview": "vite preview"
   },
   "devDependencies": {
     "vite": "^7.1.12"

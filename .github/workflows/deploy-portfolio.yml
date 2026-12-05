@@ -38,10 +38,6 @@ jobs:
         run: npm ci
         working-directory: site
 
-      - name: Validate hull geometry
-        run: npm run check
-        working-directory: site
-
       - name: Build
         run: npm run build
         working-directory: site

@@ -1,67 +1,50 @@
 /*
   Design tokens.
 
-  One accent only -- a brass that reads as instrument bezels and deck hardware --
-  plus the blueprint cyan, which is reserved exclusively for the drawing and the
-  system schematics. Reserving a colour for one meaning is what stops a technical
-  site looking like a dashboard.
+  Black ground, white ink, and one cool accent taken from the glow of a
+  planet's limb. Everything else is weight, spacing and letter-spacing: the
+  look relies on restraint, so resist adding colours.
 */
 
 :root {
   /* Surfaces */
-  --bg: #05090d;
-  --bg-raise: #0a121a;
-  --bg-panel: #0e1822;
-  --bg-blueprint: #061524;
+  --bg: #000000;
+  --bg-raise: #07090c;
+  --panel: rgba(255, 255, 255, 0.025);
 
   /* Ink */
-  --ink: #eef3f7;
-  --ink-soft: #b6c5d1;
-  --ink-dim: #7b8d9c;
-  --ink-faint: #4a5a68;
+  --ink: #f5f7fa;
+  --ink-soft: #b9c0c9;
+  --ink-dim: #7d8590;
+  --ink-faint: #474d55;
 
-  /* Accents */
-  --brass: #d9a441;
-  --brass-soft: #f0cd8a;
-  --cyan: #7fd4ff;
-  --cyan-dim: #3d7c9e;
-  --warn: #e2703a;
+  /* Accent: atmosphere blue, used sparingly */
+  --glow: #9cc0ff;
+  --glow-soft: rgba(156, 192, 255, 0.35);
 
   /* Lines */
-  --rule: rgba(150, 178, 200, 0.14);
-  --rule-strong: rgba(150, 178, 200, 0.3);
+  --rule: rgba(255, 255, 255, 0.1);
+  --rule-strong: rgba(255, 255, 255, 0.28);
 
   /* Type */
-  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Inter, Roboto,
-    'Helvetica Neue', Arial, sans-serif;
-  --font-mono: ui-monospace, 'SF Mono', SFMono-Regular, 'Cascadia Mono', Menlo,
-    Consolas, 'Roboto Mono', monospace;
+  --font-sans: 'D-DIN', 'DIN Alternate', 'Barlow', 'Helvetica Neue', 'Segoe UI', Arial,
+    sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
+  --track-wide: 0.18em;
+  --track: 0.1em;
 
-  /* A modular scale at 1.26, clamped so it holds on a phone and a 4K display */
-  --step--1: clamp(0.78rem, 0.75rem + 0.15vw, 0.86rem);
-  --step-0: clamp(0.95rem, 0.9rem + 0.24vw, 1.06rem);
-  --step-1: clamp(1.18rem, 1.08rem + 0.45vw, 1.42rem);
-  --step-2: clamp(1.5rem, 1.3rem + 0.9vw, 2.1rem);
-  --step-3: clamp(1.95rem, 1.55rem + 1.8vw, 3.2rem);
-  --step-4: clamp(2.4rem, 1.7rem + 3.4vw, 5rem);
+  /* Scale, clamped so it holds on a phone and a large display */
+  --step--1: clamp(0.72rem, 0.7rem + 0.1vw, 0.8rem);
+  --step-0: clamp(0.95rem, 0.9rem + 0.24vw, 1.05rem);
+  --step-1: clamp(1.1rem, 1rem + 0.45vw, 1.35rem);
+  --step-2: clamp(1.5rem, 1.25rem + 1vw, 2.2rem);
+  --step-3: clamp(2rem, 1.5rem + 2vw, 3.4rem);
+  --step-4: clamp(2.6rem, 1.6rem + 4.6vw, 6.2rem);
 
   /* Rhythm */
-  --gutter: clamp(1.25rem, 4vw, 4rem);
-  --measure: 62ch;
-  --section-y: clamp(4.5rem, 11vh, 9rem);
+  --gutter: clamp(1.25rem, 5vw, 5rem);
+  --measure: 60ch;
+  --section-y: clamp(5rem, 14vh, 10rem);
 
-  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-/*
-  The palette is already dark. Light-scheme users get a slightly lifted ground
-  rather than an inverted theme -- inverting would fight the 3D scene, which is
-  lit for a dark surround and cannot be re-lit by CSS.
-*/
-@media (prefers-color-scheme: light) {
-  :root {
-    --bg: #0a1017;
-    --bg-raise: #101c26;
-  }
 }
