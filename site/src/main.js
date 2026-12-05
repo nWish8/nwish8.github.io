@@ -4,6 +4,7 @@
  * already in index.html.
  */
 
+import './css/fonts.css';
 import './css/tokens.css';
 import './css/main.css';
 import { createConstellation } from './constellation.js';

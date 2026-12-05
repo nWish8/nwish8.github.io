@@ -28,6 +28,67 @@ const SHELLS = [
 ];
 
 const FADE_IN = 2.5; // seconds for a new node to reach full brightness
+
+/**
+ * A small irregular polygon: 4 to 7 corners, each at a jittered angle and a
+ * jittered distance from the centre, so no two stars share an outline. Built
+ * once per star as flat [x0, y0, x1, y1, ...] offsets; drawing just adds the
+ * star's position. Drawn as lines only, no fill: the full outline plus a
+ * few internal lines (see MAX_DIAGONALS), chosen at random per shape.
+ *
+ * Returns { pts, edges }, where edges is a flat list of corner-index pairs.
+ */
+const MAX_DIAGONALS = 2;
+
+function makeShape(radius) {
+  const sides = 4 + ((Math.random() * 4) | 0);
+  const step = TAU / sides;
+  const turn = Math.random() * TAU;
+  const pts = new Float32Array(sides * 2);
+  for (let i = 0; i < sides; i++) {
+    const a = turn + i * step + rand(-0.35, 0.35) * step;
+    const r = radius * rand(0.5, 1.15);
+    pts[i * 2] = Math.cos(a) * r;
+    pts[i * 2 + 1] = Math.sin(a) * r;
+  }
+
+  const edges = [];
+  // Outline: every corner to the next.
+  for (let i = 0; i < sides; i++) edges.push(i, (i + 1) % sides);
+  // Internal lines: a random handful of the diagonals, never all of them, so
+  // shapes with many corners do not fill up with lines.
+  const diagonals = [];
+  for (let i = 0; i < sides; i++) {
+    for (let j = i + 2; j < sides; j++) {
+      if (i === 0 && j === sides - 1) continue; // that pair is an outline edge
+      diagonals.push([i, j]);
+    }
+  }
+  for (let k = diagonals.length - 1; k > 0; k--) {
+    const m = (Math.random() * (k + 1)) | 0;
+    [diagonals[k], diagonals[m]] = [diagonals[m], diagonals[k]];
+  }
+  const count = Math.min(diagonals.length, 1 + ((Math.random() * MAX_DIAGONALS) | 0));
+  for (let k = 0; k < count; k++) edges.push(...diagonals[k]);
+
+  return { pts, edges: Uint8Array.from(edges) };
+}
+
+function strokeShape(ctx, x, y, { pts, edges }) {
+  ctx.beginPath();
+  for (let e = 0; e < edges.length; e += 2) {
+    const i = edges[e] * 2;
+    const j = edges[e + 1] * 2;
+    ctx.moveTo(x + pts[i], y + pts[i + 1]);
+    ctx.lineTo(x + pts[j], y + pts[j + 1]);
+  }
+  ctx.stroke();
+}
+
+/** Each shape is somewhere between its base size and this many times bigger. */
+const SIZE_SPREAD = 1.7;
+const sized = (base) => base * rand(1, SIZE_SPREAD);
+
 const MARGIN = 60; // px outside the viewport before a node is recycled
 
 export function createConstellation(canvas, { onStats } = {}) {
@@ -65,15 +126,16 @@ export function createConstellation(canvas, { onStats } = {}) {
       else y = vy > 0 ? -MARGIN : h + MARGIN;
     }
 
+    const r = sized(rand(3.5, 6));
     return {
       x,
       y,
       vx,
       vy,
-      r: rand(0.8, 1.7),
+      r,
+      shape: makeShape(r),
       // Start already lit on first load so the page does not open empty.
       age: spawnOnEdge ? 0 : FADE_IN,
-      glow: Math.random() < 0.18,
     };
   }
 
@@ -81,16 +143,16 @@ export function createConstellation(canvas, { onStats } = {}) {
     const area = w * h;
     link = clamp(Math.min(w, h) * 0.2, 110, 180);
 
-    stars = Array.from({ length: Math.round(clamp(area / 2600, 80, 650)) }, () => ({
+    stars = Array.from({ length: Math.round(clamp(area / 5200, 40, 325)) }, () => ({
       x: rand(0, w),
       y: rand(0, h),
-      r: Math.random() < 0.9 ? 0.6 : 1.1,
-      base: rand(0.08, 0.45),
+      shape: makeShape(sized(Math.random() < 0.88 ? rand(2, 3.5) : rand(3.8, 5.5))),
+      base: rand(0.12, 0.55),
       phase: rand(0, TAU),
       rate: rand(0.3, 1.4),
     }));
 
-    nodes = Array.from({ length: Math.round(clamp(area / 15000, 24, 110)) }, () => makeNode(false));
+    nodes = Array.from({ length: Math.round(clamp(area / 30000, 12, 55)) }, () => makeNode(false));
     pulses = [];
   }
 
@@ -165,10 +227,13 @@ export function createConstellation(canvas, { onStats } = {}) {
     ctx.clearRect(0, 0, w, h);
 
     // Stars
-    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 0.8;
+    ctx.lineJoin = 'miter';
+    ctx.miterLimit = 2; // keeps sharp corners from spiking out
     for (const s of stars) {
       ctx.globalAlpha = s.base * (0.55 + 0.45 * Math.sin(t * s.rate + s.phase));
-      ctx.fillRect(s.x, s.y, s.r, s.r);
+      strokeShape(ctx, s.x, s.y, s.shape);
     }
 
     // Links
@@ -183,49 +248,46 @@ export function createConstellation(canvas, { onStats } = {}) {
         const dy = a.y - b.y;
         const d2 = dx * dx + dy * dy;
         if (d2 > link * link) continue;
-        const k = 1 - Math.sqrt(d2) / link;
+        const d = Math.sqrt(d2);
+        const k = 1 - d / link;
         const al = k * k * 0.32 * Math.min(alpha(a), alpha(b));
-        if (al < 0.01) continue;
+        if (al < 0.01 || d <= a.r + b.r) continue;
         linkCount++;
+        const ux = dx / d;
+        const uy = dy / d;
         ctx.globalAlpha = al;
         ctx.beginPath();
-        ctx.moveTo(a.x, a.y);
-        ctx.lineTo(b.x, b.y);
+        ctx.moveTo(a.x - ux * a.r, a.y - uy * a.r);
+        ctx.lineTo(b.x + ux * b.r, b.y + uy * b.r);
         ctx.stroke();
       }
     }
 
-    // Ground station: the pointer links to nodes near it.
+    // Ground station: the pointer links to every corner of each node near it.
     if (pointer.active) {
       const reach = link * 1.25;
       ctx.strokeStyle = 'rgb(230, 238, 255)';
       for (const n of nodes) {
         const d = Math.hypot(n.x - pointer.x, n.y - pointer.y);
-        if (d > reach) continue;
+        if (d > reach || d <= n.r) continue;
         const k = 1 - d / reach;
         ctx.globalAlpha = k * k * 0.45 * alpha(n);
         ctx.beginPath();
-        ctx.moveTo(pointer.x, pointer.y);
-        ctx.lineTo(n.x, n.y);
+        const pts = n.shape.pts;
+        for (let i = 0; i < pts.length; i += 2) {
+          ctx.moveTo(pointer.x, pointer.y);
+          ctx.lineTo(n.x + pts[i], n.y + pts[i + 1]);
+        }
         ctx.stroke();
       }
     }
 
     // Nodes
     for (const n of nodes) {
-      const al = alpha(n);
-      if (n.glow) {
-        ctx.globalAlpha = 0.12 * al;
-        ctx.fillStyle = 'rgb(170, 200, 255)';
-        ctx.beginPath();
-        ctx.arc(n.x, n.y, n.r * 4, 0, TAU);
-        ctx.fill();
-      }
-      ctx.globalAlpha = 0.75 * al;
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(n.x, n.y, n.r, 0, TAU);
-      ctx.fill();
+      ctx.globalAlpha = 0.85 * alpha(n);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1;
+      strokeShape(ctx, n.x, n.y, n.shape);
     }
 
     // Pulses

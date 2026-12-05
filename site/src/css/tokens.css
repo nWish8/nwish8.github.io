@@ -27,24 +27,30 @@
   --rule-strong: rgba(255, 255, 255, 0.28);
 
   /* Type */
-  --font-sans: 'D-DIN', 'DIN Alternate', 'Barlow', 'Helvetica Neue', 'Segoe UI', Arial,
-    sans-serif;
-  --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
-  --track-wide: 0.18em;
-  --track: 0.1em;
+  /*
+    One family, two weights. Bold is reserved for the name and headings; every
+    label, button and paragraph is regular, opened up with letter-spacing.
+    That split is the whole style: heavy where it identifies, airy elsewhere.
+  */
+  --font-sans: 'D-DIN', 'DIN Alternate', 'Helvetica Neue', Arial, sans-serif;
+  --regular: 400;
+  --bold: 700;
+  --track-display: 0.02em; /* bold headings: nearly closed up */
+  --track: 0.12em; /* small print */
+  --track-wide: 0.22em; /* labels, nav, buttons */
 
   /* Scale, clamped so it holds on a phone and a large display */
   --step--1: clamp(0.72rem, 0.7rem + 0.1vw, 0.8rem);
   --step-0: clamp(0.95rem, 0.9rem + 0.24vw, 1.05rem);
   --step-1: clamp(1.1rem, 1rem + 0.45vw, 1.35rem);
   --step-2: clamp(1.5rem, 1.25rem + 1vw, 2.2rem);
-  --step-3: clamp(2rem, 1.5rem + 2vw, 3.4rem);
-  --step-4: clamp(2.6rem, 1.6rem + 4.6vw, 6.2rem);
+  --step-3: clamp(2.1rem, 1.4rem + 2.6vw, 4rem);
+  --step-4: clamp(3rem, 1.6rem + 6vw, 7.6rem);
 
   /* Rhythm */
   --gutter: clamp(1.25rem, 5vw, 5rem);
   --measure: 60ch;
-  --section-y: clamp(5rem, 14vh, 10rem);
+  --section-y: clamp(6rem, 17vh, 11.5rem);
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }

@@ -1,0 +1,24 @@
+/*
+  D-DIN, Copyright (C) 2017 Datto Inc. SIL Open Font License 1.1 -- the licence
+  ships with the site at /fonts/OFL-1.1.txt. Files are unmodified (not subset):
+  under the OFL a modified font may not keep the reserved name "D-DIN".
+
+  Only two weights exist, 400 and 700. Use those numbers exactly; anything in
+  between is rounded to one of them by the browser.
+*/
+
+@font-face {
+  font-family: 'D-DIN';
+  src: url('../fonts/D-DIN.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'D-DIN';
+  src: url('../fonts/D-DIN-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}

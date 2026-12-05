@@ -23,7 +23,9 @@ body {
   color: var(--ink);
   font-family: var(--font-sans);
   font-size: var(--step-0);
-  line-height: 1.6;
+  font-weight: var(--regular);
+  line-height: 1.65;
+  letter-spacing: 0.01em;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -109,9 +111,9 @@ main {
 
 .section__title {
   font-size: var(--step-3);
-  font-weight: 500;
-  line-height: 1.05;
-  letter-spacing: 0.02em;
+  font-weight: var(--bold);
+  line-height: 1;
+  letter-spacing: var(--track-display);
   text-transform: uppercase;
 }
 
@@ -137,28 +139,50 @@ main {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 3rem;
-  padding: 0 1.9rem;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 3.1rem;
+  padding: 0.1rem 2.1rem 0;
   border: 1px solid var(--ink);
   color: var(--ink);
   font-size: var(--step--1);
-  font-weight: 600;
+  font-weight: var(--regular);
   letter-spacing: var(--track-wide);
   text-transform: uppercase;
   text-decoration: none;
   transition:
-    background-color 0.25s var(--ease-out),
-    color 0.25s var(--ease-out);
+    background-color 0.35s var(--ease-out),
+    color 0.35s var(--ease-out);
+}
+
+/* Outlined buttons fill from the bottom edge on hover. */
+.btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--ink);
+  transform: scaleY(0);
+  transform-origin: bottom;
+  transition: transform 0.35s var(--ease-out);
 }
 
 .btn:hover {
-  background: var(--ink);
   color: #000;
+}
+
+.btn:hover::before {
+  transform: scaleY(1);
 }
 
 .btn--solid {
   background: var(--ink);
   color: #000;
+}
+
+.btn--solid::before {
+  display: none;
 }
 
 .btn--solid:hover {
@@ -192,8 +216,8 @@ main {
 
 .topbar__mark {
   font-size: var(--step-0);
-  font-weight: 700;
-  letter-spacing: 0.32em;
+  font-weight: var(--bold);
+  letter-spacing: 0.3em;
   text-transform: uppercase;
   text-decoration: none;
   white-space: nowrap;
@@ -207,7 +231,7 @@ main {
 .topbar__links a {
   position: relative;
   font-size: var(--step--1);
-  font-weight: 600;
+  font-weight: var(--regular);
   letter-spacing: var(--track-wide);
   text-transform: uppercase;
   text-decoration: none;
@@ -262,16 +286,16 @@ main {
 
 .hero__title {
   font-size: var(--step-4);
-  font-weight: 500;
-  line-height: 0.95;
-  letter-spacing: 0.06em;
+  font-weight: var(--bold);
+  line-height: 0.9;
+  letter-spacing: var(--track-display);
   text-transform: uppercase;
 }
 
 .hero__role {
-  margin-top: 1.4rem;
+  margin-top: 1.6rem;
   font-size: var(--step-1);
-  letter-spacing: var(--track-wide);
+  letter-spacing: 0.26em;
   text-transform: uppercase;
   color: var(--ink-soft);
 }
@@ -339,15 +363,15 @@ main {
 .telemetry {
   display: flex;
   gap: 1.6rem;
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  letter-spacing: 0.14em;
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--track-wide);
   text-transform: uppercase;
   color: var(--ink-faint);
 }
 
 .telemetry b {
-  font-weight: 400;
+  font-weight: var(--regular);
   color: var(--ink-dim);
 }
 
@@ -440,7 +464,7 @@ main {
 
 .facets dt {
   font-size: var(--step--1);
-  font-weight: 600;
+  font-weight: var(--regular);
   letter-spacing: var(--track-wide);
   text-transform: uppercase;
 }
@@ -517,9 +541,9 @@ main {
 .mission__head {
   display: flex;
   justify-content: space-between;
-  font-family: var(--font-mono);
   font-size: 0.72rem;
-  letter-spacing: 0.14em;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--track-wide);
   text-transform: uppercase;
   color: var(--ink-dim);
 }
@@ -530,9 +554,9 @@ main {
 
 .mission__title {
   font-size: var(--step-2);
-  font-weight: 500;
-  line-height: 1.15;
-  letter-spacing: 0.01em;
+  font-weight: var(--bold);
+  line-height: 1.08;
+  letter-spacing: var(--track-display);
   text-transform: uppercase;
   margin-top: auto;
 }
@@ -571,7 +595,7 @@ main {
   padding: 0.3rem 0.6rem;
   border: 1px solid var(--rule-strong);
   font-size: 0.66rem;
-  letter-spacing: 0.14em;
+  letter-spacing: var(--track);
   text-transform: uppercase;
   color: var(--ink-soft);
 }
@@ -594,8 +618,8 @@ main {
 }
 
 .cred__name {
-  font-weight: 600;
-  letter-spacing: 0.02em;
+  font-weight: var(--bold);
+  letter-spacing: var(--track-display);
 }
 
 .cred__body {
@@ -606,9 +630,8 @@ main {
 .cred__status {
   margin-top: auto;
   padding-top: 0.8rem;
-  font-family: var(--font-mono);
   font-size: 0.68rem;
-  letter-spacing: 0.14em;
+  letter-spacing: var(--track-wide);
   text-transform: uppercase;
   color: var(--ink-soft);
 }
@@ -632,9 +655,9 @@ main {
 
 .contact__title {
   font-size: var(--step-4);
-  font-weight: 500;
-  line-height: 1;
-  letter-spacing: 0.04em;
+  font-weight: var(--bold);
+  line-height: 0.95;
+  letter-spacing: var(--track-display);
   text-transform: uppercase;
 }
 
@@ -664,8 +687,8 @@ main {
 }
 
 .contact__value {
-  font-family: var(--font-mono);
-  font-size: var(--step-0);
+  font-size: var(--step-1);
+  letter-spacing: 0.04em;
   text-decoration: none;
 }
 
@@ -681,7 +704,7 @@ main {
   color: var(--ink-dim);
   font: inherit;
   font-size: 0.62rem;
-  letter-spacing: 0.14em;
+  letter-spacing: var(--track);
   text-transform: uppercase;
   cursor: pointer;
 }

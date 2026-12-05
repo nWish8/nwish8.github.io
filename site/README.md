@@ -28,9 +28,11 @@ index.html            all page content: hero, about, work, credentials, contact
 src/
   main.js             wires everything up; contact details live here
   constellation.js    the moving star / satellite background
+  css/fonts.css       D-DIN @font-face rules
   css/tokens.css      colours, type sizes, spacing
   css/main.css        layout and components
-public/               images and cv.pdf, copied as-is into the build
+  fonts/              D-DIN woff2 files
+public/               images, cv.pdf and the font licence, copied as-is
 ```
 
 **To change words, edit `index.html`.** Each work card is one `<article
@@ -49,9 +51,18 @@ Tuning lives at the top of `src/constellation.js`: `SHELLS` (direction and
 speed), `FADE_IN`, and the counts and link distance in `populate()`. Visitors
 with reduced motion switched on get one still frame.
 
+## Type
+
+One family, D-DIN, self-hosted from `src/fonts/` (regular 400 and bold 700
+only). Bold is for the name and headings; everything else is regular with wide
+letter-spacing. D-DIN is © 2017 Datto Inc. under the SIL Open Font License; the
+licence ships at `public/fonts/OFL-1.1.txt`. Keep the files unmodified: a
+subset or edited copy would have to be renamed under the licence.
+
 ## Size
 
-Production build, gzipped: HTML 3.4 kB, CSS 3.0 kB, JS 2.9 kB.
+Production build, gzipped: HTML 3.5 kB, CSS 3.1 kB, JS 2.9 kB, plus two
+font files (about 43 kB, already compressed).
 
 ## Deploying
 
@@ -64,5 +75,3 @@ manual-trigger only. Settings → Pages → Source: GitHub Actions, then Actions
 - [ ] Write the full project pages behind each work card
 - [ ] Decide whether the phone number should be on the page
 - [ ] Check credential expiry dates in `index.html`
-- [ ] Optional: self-host a DIN-style font (e.g. D-DIN, free licence) for the
-      full look; it currently falls back to system fonts
