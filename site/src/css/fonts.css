@@ -22,3 +22,19 @@
   font-style: normal;
   font-display: swap;
 }
+
+/*
+  Oxanium, Copyright 2019 The Oxanium Project Authors. SIL Open Font License
+  1.1, no reserved font name; licence at /fonts/OFL-Oxanium.txt. Bold, Latin
+  subset only (from @fontsource/oxanium 5.3.0) -- it sets the hero name and
+  nothing else, chosen for a W with near-vertical sides that sits squarely
+  under the N.
+*/
+
+@font-face {
+  font-family: 'Oxanium';
+  src: url('../fonts/Oxanium-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}

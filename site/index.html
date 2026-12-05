@@ -2,6 +2,8 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <!-- Lets CSS hold the hero name back until the decode animation starts. -->
+    <script>document.documentElement.classList.add('js');</script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Nick Wishart — Engineer</title>
     <meta
@@ -27,12 +29,17 @@
 
     <!-- Drifting constellation. Fixed behind the whole page; fades as you scroll. -->
     <canvas class="sky" id="sky" aria-hidden="true"></canvas>
+    <!-- The yacht: takes over from the hero's horizon and sails behind the work. -->
+    <div class="yacht-stage" id="yachtStage" aria-hidden="true">
+      <canvas class="yacht-stage__canvas" id="yachtCanvas"></canvas>
+      <div class="yacht-stage__labels" id="yachtLabels"></div>
+    </div>
 
     <header class="topbar" id="topbar">
       <a class="topbar__mark" href="#top">Nick Wishart</a>
       <nav class="topbar__links" aria-label="Primary">
-        <a href="#about">About</a>
         <a href="#work">Work</a>
+        <a href="#about">About</a>
         <a href="#credentials">Credentials</a>
         <a href="#contact">Contact</a>
       </nav>
@@ -43,7 +50,10 @@
       <section class="hero" aria-labelledby="heroTitle">
         <div class="shell hero__body">
           <p class="eyebrow">Engineering portfolio</p>
-          <h1 class="hero__title" id="heroTitle">Nick Wishart</h1>
+          <h1 class="hero__title" id="heroTitle" aria-label="Nick Wishart">
+            <span class="hero__first" data-decode aria-hidden="true">Nick</span>
+            <span class="hero__last" data-decode aria-hidden="true">Wishart</span>
+          </h1>
           <p class="hero__role">Electrical &amp; Electronic Engineer</p>
           <p class="hero__intro">
             Systems engineer by training, hands-on by trade. My work has run from production-line
@@ -58,7 +68,7 @@
         </div>
 
         <div class="hero__foot shell">
-          <a class="hero__scroll" href="#about">Scroll</a>
+          <a class="hero__scroll" href="#work">Scroll</a>
           <p class="telemetry" aria-hidden="true">
             <span>Nodes <b id="statNodes">000</b></span>
             <span>Links <b id="statLinks">000</b></span>
@@ -67,6 +77,153 @@
 
         <!-- Curve of a planet's limb at the foot of the hero. -->
         <div class="horizon" aria-hidden="true"></div>
+      </section>
+
+      <!-- ------------------------------------------------------- the yacht -->
+      <!--
+        The 3D yacht (src/yacht/) plays behind this section. Each element with
+        data-shot is a camera position, reached when it is centred on screen
+        (on phones, when its bottom edge nears the foot of the screen):
+          intro, summary   the boat sailing, from her aft port quarter
+          blueprint        side elevation, the world turned into a drawing
+          power ... maintenance   one system lit at a time (src/yacht/systems.js)
+        Copy is edited here. Text marked .placeholder is waiting for Nick's notes.
+      -->
+      <section class="yacht" id="work" aria-labelledby="yachtTitle">
+        <div class="shell yacht__flow">
+          <div class="yacht__step yacht__panel" data-shot="intro">
+            <p class="eyebrow">Work · 01 · Marine engineering</p>
+            <h2 class="yacht__title" id="yachtTitle">Sole engineer, 45&nbsp;m carbon sloop</h2>
+            <p class="yacht__text">
+              Sole charge of the engineering department on a sailing yacht, through a full Atlantic
+              circuit: out on the trade winds to the Caribbean, home by Bermuda and the Azores.
+            </p>
+          </div>
+
+          <div class="yacht__step yacht__panel" data-shot="summary">
+            <p class="eyebrow">In summary</p>
+            <dl class="specs">
+              <div><dt>Length overall</dt><dd>44.85 m</dd></div>
+              <div><dt>Waterline</dt><dd>37.66 m</dd></div>
+              <div><dt>Beam</dt><dd>8.28 m</dd></div>
+              <div><dt>Draft, lifting keel</dt><dd>4.10 / 6.66 m</dd></div>
+              <div><dt>Role</dt><dd>Sole engineer</dd></div>
+              <div><dt>Atlantic circuit</dt><dd><span id="circuitTotal">8,060</span> nm</dd></div>
+            </dl>
+            <ol class="circuit" id="circuitLegs" aria-label="Legs of the circuit"></ol>
+          </div>
+
+          <div class="yacht__step yacht__panel" data-shot="blueprint">
+            <p class="eyebrow">Systems</p>
+            <h3 class="yacht__heading">The boat as a set of systems</h3>
+            <p class="yacht__text">
+              The major systems on board, one at a time, and what my role was in keeping each of
+              them running.
+            </p>
+            <p class="yacht__note">Schematic. Equipment positions are indicative, not the yacht's actual layout.</p>
+          </div>
+
+          <article class="yacht__step yacht__panel system" data-shot="power">
+            <p class="system__index">System 01 / 07</p>
+            <h3 class="yacht__heading">Generation &amp; distribution</h3>
+            <p class="placeholder">Notes to come: my role on this system.</p>
+          </article>
+
+          <article class="yacht__step yacht__panel system" data-shot="hydraulics">
+            <p class="system__index">System 02 / 07</p>
+            <h3 class="yacht__heading">Hydraulics &amp; lifting keel</h3>
+            <p class="placeholder">Notes to come: my role on this system.</p>
+          </article>
+
+          <article class="yacht__step yacht__panel system" data-shot="propulsion">
+            <p class="system__index">System 03 / 07</p>
+            <h3 class="yacht__heading">Propulsion</h3>
+            <p class="placeholder">Notes to come: my role on this system.</p>
+          </article>
+
+          <article class="yacht__step yacht__panel system" data-shot="watermakers">
+            <p class="system__index">System 04 / 07</p>
+            <h3 class="yacht__heading">Watermakers</h3>
+            <p class="placeholder">Notes to come: my role on this system.</p>
+          </article>
+
+          <article class="yacht__step yacht__panel system" data-shot="hvac">
+            <p class="system__index">System 05 / 07</p>
+            <h3 class="yacht__heading">HVAC</h3>
+            <p class="placeholder">Notes to come: my role on this system.</p>
+          </article>
+
+          <article class="yacht__step yacht__panel system" data-shot="tanks">
+            <p class="system__index">System 06 / 07</p>
+            <h3 class="yacht__heading">Fuel &amp; fresh water</h3>
+            <p class="placeholder">Notes to come: my role on this system.</p>
+          </article>
+
+          <article class="yacht__step yacht__panel system" data-shot="maintenance">
+            <p class="system__index">System 07 / 07</p>
+            <h3 class="yacht__heading">Planned maintenance</h3>
+            <p class="placeholder">Notes to come: my role on this system.</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- -------------------------------------------------------- more work -->
+      <section class="section" id="more-work">
+        <div class="shell">
+          <header class="section__head work__head" data-reveal>
+            <p class="eyebrow">Work · 02 – 05</p>
+            <h2 class="section__title">Before the sea</h2>
+            <p class="lede">Plant, production and research, from the most recent.</p>
+          </header>
+
+          <ol class="log">
+            <li class="log__entry">
+              <div class="log__body" data-slide>
+                <p class="log__head"><span class="log__index">02</span><span>Operations</span><span>Prior</span></p>
+                <h3 class="log__title">Plant reliability, Cape Mushrooms</h3>
+                <p class="log__text">
+                  Keeping a continuous production plant running: controls, environmental systems and
+                  fault-finding.
+                </p>
+                <p class="log__place">Western Cape, South Africa</p>
+              </div>
+            </li>
+
+            <li class="log__entry">
+              <div class="log__body" data-slide>
+                <p class="log__head"><span class="log__index">03</span><span>Design &amp; fabrication</span><span>Prior</span></p>
+                <h3 class="log__title">Production equipment, Sinapi Biomedical</h3>
+                <p class="log__text">
+                  Designing and building production-line equipment for a regulated medical device
+                  maker.
+                </p>
+                <p class="log__place">Stellenbosch, South Africa</p>
+              </div>
+            </li>
+
+            <li class="log__entry">
+              <div class="log__body" data-slide>
+                <p class="log__head"><span class="log__index">04</span><span>Research</span><span>BEng (E&amp;E)</span></p>
+                <h3 class="log__title">Energy-efficient routing for vineyard sensor networks</h3>
+                <p class="log__text">
+                  BEng thesis: adaptive routing that weighs battery, signal and distance to cut a
+                  sensor network's energy use.
+                </p>
+                <p class="log__place">Stellenbosch University</p>
+              </div>
+            </li>
+
+            <li class="log__entry log__entry--pending">
+              <div class="log__body" data-slide>
+                <p class="log__head"><span class="log__index">05</span><span>In development</span><span>Coming soon</span></p>
+                <h3 class="log__title">Interactive vessel study</h3>
+                <p class="log__text">
+                  A real-time 3D walkthrough of a sailing yacht's hull and systems. Being rebuilt.
+                </p>
+              </div>
+            </li>
+          </ol>
+        </div>
       </section>
 
       <!-- ------------------------------------------------------------ about -->
@@ -97,93 +254,6 @@
               <div><dt>Controls</dt><dd>Fault-finding, sensors, embedded networks</dd></div>
               <div><dt>Design</dt><dd>Fabrication and documented, repeatable builds</dd></div>
             </dl>
-          </div>
-        </div>
-      </section>
-
-      <!-- ------------------------------------------------------------- work -->
-      <section class="section" id="work">
-        <div class="shell">
-          <header class="section__head" data-reveal>
-            <p class="eyebrow">Work</p>
-            <h2 class="section__title">Selected work</h2>
-            <p class="lede">
-              Four areas I have worked in, from the most recent. Each will open into a full write-up.
-            </p>
-          </header>
-
-          <div class="missions">
-            <article class="mission" data-reveal>
-              <header class="mission__head">
-                <span class="mission__index">01</span>
-                <span class="mission__type">Marine engineering</span>
-              </header>
-              <h3 class="mission__title">Sole engineer, 45&nbsp;m carbon sloop</h3>
-              <p class="mission__body">
-                Responsible for the whole engineering department: generation and distribution,
-                hydraulics, propulsion, watermakers, HVAC, and the planned maintenance system
-                behind them.
-              </p>
-              <ul class="tags"><li>Electrical</li><li>Hydraulic</li><li>PMS</li><li>Sole charge</li></ul>
-              <p class="mission__status">Most recent</p>
-            </article>
-
-            <article class="mission" data-reveal>
-              <header class="mission__head">
-                <span class="mission__index">02</span>
-                <span class="mission__type">Operations</span>
-              </header>
-              <h3 class="mission__title">Plant reliability, Cape Mushrooms</h3>
-              <p class="mission__body">
-                Operations and maintenance across a production facility: plant reliability,
-                fault-finding on controls and environmental systems, and keeping continuous
-                processes running.
-              </p>
-              <ul class="tags"><li>Controls</li><li>Reliability</li><li>Plant</li></ul>
-              <p class="mission__status">Prior</p>
-            </article>
-
-            <article class="mission" data-reveal>
-              <header class="mission__head">
-                <span class="mission__index">03</span>
-                <span class="mission__type">Design &amp; fabrication</span>
-              </header>
-              <h3 class="mission__title">Production equipment, Sinapi Biomedical</h3>
-              <p class="mission__body">
-                Mechanical design and fabrication of production line equipment in a regulated
-                medical device environment, where documentation and repeatability matter as much
-                as the build.
-              </p>
-              <ul class="tags"><li>Design</li><li>Fabrication</li><li>Regulated</li></ul>
-              <p class="mission__status">Prior</p>
-            </article>
-
-            <article class="mission" data-reveal>
-              <header class="mission__head">
-                <span class="mission__index">04</span>
-                <span class="mission__type">Research</span>
-              </header>
-              <h3 class="mission__title">Energy-efficient routing for vineyard sensor networks</h3>
-              <p class="mission__body">
-                BEng thesis, Stellenbosch University. An adaptive routing algorithm that weighs
-                battery level, signal strength, distance and priority to cut energy overhead
-                across a scalable wireless sensor network.
-              </p>
-              <ul class="tags"><li>Embedded</li><li>Networks</li><li>Power</li></ul>
-              <p class="mission__status">BEng (E&amp;E)</p>
-            </article>
-
-            <article class="mission mission--pending" data-reveal>
-              <header class="mission__head">
-                <span class="mission__index">05</span>
-                <span class="mission__type">In development</span>
-              </header>
-              <h3 class="mission__title">Interactive vessel study</h3>
-              <p class="mission__body">
-                A real-time 3D walkthrough of a sailing yacht's hull and systems. Being rebuilt.
-              </p>
-              <p class="mission__status">Coming soon</p>
-            </article>
           </div>
         </div>
       </section>

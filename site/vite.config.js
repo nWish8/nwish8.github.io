@@ -13,5 +13,9 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     assetsInlineLimit: 2048,
+    // The yacht scene's chunk (three.js plus the model) is ~600 kB raw,
+    // ~155 kB gzipped. It loads after the page, so it does not hold up first
+    // paint.
+    chunkSizeWarningLimit: 650,
   },
 });

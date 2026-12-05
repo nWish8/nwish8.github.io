@@ -33,6 +33,7 @@
     That split is the whole style: heavy where it identifies, airy elsewhere.
   */
   --font-sans: 'D-DIN', 'DIN Alternate', 'Helvetica Neue', Arial, sans-serif;
+  --font-name: 'Oxanium', var(--font-sans); /* the hero name only */
   --regular: 400;
   --bold: 700;
   --track-display: 0.02em; /* bold headings: nearly closed up */

@@ -94,6 +94,60 @@ dd {
   transition: opacity 0.2s linear;
 }
 
+/*
+  The yacht (src/yacht/scene.js): a fixed stage behind the page. It fades in
+  over the hero's horizon, sails behind the yacht section, and slides up and
+  away with the end of that section. Labels on the drawing are HTML, placed
+  each frame from 3D positions.
+*/
+.yacht-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  overflow: hidden;
+}
+
+.yacht-stage__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.yacht-stage__labels {
+  position: absolute;
+  inset: 0;
+}
+
+.yacht-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  translate: -50% -50%;
+  opacity: 0;
+  font-size: 0.66rem;
+  letter-spacing: var(--track-wide);
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--glow);
+  padding: 0.15rem 0.4rem;
+  background: rgba(6, 18, 36, 0.82);
+}
+
+.yacht-label[data-align='left'] {
+  translate: 0 -50%;
+}
+
+.yacht-label[data-align='right'] {
+  translate: -100% -50%;
+}
+
+.yacht-label--figure {
+  color: var(--ink-soft);
+}
+
 main {
   position: relative;
   z-index: 1;
@@ -284,12 +338,82 @@ main {
   padding-bottom: 14vh;
 }
 
+/*
+  Stacked name. The first name is a hollow outline at about two thirds size,
+  echoing the wireframe stars; the surname is solid, widely tracked, and shaded
+  white to pale blue as if lit from below by the planet's limb.
+*/
 .hero__title {
+  font-family: var(--font-name);
   font-size: var(--step-4);
   font-weight: var(--bold);
-  line-height: 0.9;
-  letter-spacing: var(--track-display);
+  line-height: 0.95;
   text-transform: uppercase;
+}
+
+.hero__first,
+.hero__last {
+  display: block;
+  white-space: nowrap;
+}
+
+.hero__first {
+  font-size: calc(var(--step-4) * 0.62 - 2px);
+  /*
+    Optical alignment. Oxanium's N has 0.078em of space before its stem; pull
+    NICK left by that, less half the outline stroke (which straddles the glyph
+    edge), so the N's stem lands on the page's left text edge. WISHART does the
+    same for its W below, so both words and the lines under them share one
+    vertical. Measured; re-measure if the font changes.
+  */
+  margin-left: -0.067em;
+  letter-spacing: 0.2em;
+  /* Negative: the ink gap between the words is about a quarter of NICK's cap height. */
+  margin-bottom: -0.075em;
+  color: transparent;
+  -webkit-text-stroke: max(1px, 0.022em) var(--ink);
+}
+
+.hero__last {
+  font-size: calc(var(--step-4) - 2px);
+  margin-left: -0.016em; /* Oxanium's W side bearing, see .hero__first */
+  letter-spacing: 0.14em;
+  filter: drop-shadow(0 0 22px rgba(156, 192, 255, 0.18));
+}
+
+/* The shading sits on each letter, so it survives being split for the decode. */
+.hero__last,
+.hero__last .ch {
+  background: linear-gradient(180deg, #ffffff 35%, #b9cff5 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* One fixed-width slot per letter, so scrambling glyphs cannot jostle the line. */
+.ch {
+  display: inline-block;
+  text-align: center;
+}
+
+/*
+  Held back until the decode starts. The animation is a fallback: if the script
+  never runs, the name still appears after 2.5 s rather than staying hidden.
+*/
+.js .hero__title {
+  visibility: hidden;
+  animation: show-anyway 0s 2.5s forwards;
+}
+
+.js .hero__title.is-decoding {
+  visibility: visible;
+  animation: none;
+}
+
+@keyframes show-anyway {
+  to {
+    visibility: visible;
+  }
 }
 
 .hero__role {
@@ -489,58 +613,201 @@ main {
   }
 }
 
-/* -------------------------------------------------------------------- work */
-
-.missions {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
-  border-top: 1px solid var(--rule);
-  border-left: 1px solid var(--rule);
-}
-
+/* ------------------------------------------------------------------- yacht */
 /*
-  Cells draw their own right and bottom edges, so a part-filled last row ends
-  cleanly instead of showing a grey block where a card would be.
+  The first job, told over the 3D yacht. Each step is a panel that scrolls
+  past on the left; the camera reaches that step's shot as the panel reaches
+  the middle of the screen (the bottom third on phones). The gaps between
+  panels are the camera moves.
 */
-.mission,
-.cred {
-  border-right: 1px solid var(--rule);
-  border-bottom: 1px solid var(--rule);
-}
 
-.mission {
+.yacht {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 1.1rem;
-  min-height: 22rem;
-  padding: clamp(1.6rem, 3vw, 2.4rem);
-  background: var(--bg);
-  transition: background-color 0.4s var(--ease-out);
+  padding-block: 55vh 60vh;
 }
 
-/* A hairline that sweeps across the top edge on hover. */
-.mission::before {
+.yacht__flow {
+  display: grid;
+  justify-items: start;
+}
+
+.yacht__step + .yacht__step {
+  margin-top: 85vh;
+}
+
+.yacht__panel {
+  width: min(27rem, 100%);
+  padding: clamp(1.3rem, 2.4vw, 2rem);
+  border: 1px solid var(--rule);
+  background: rgba(3, 6, 10, 0.62);
+  -webkit-backdrop-filter: blur(14px) saturate(1.1);
+  backdrop-filter: blur(14px) saturate(1.1);
+}
+
+.yacht__title {
+  margin-top: 0.9rem;
+  font-size: var(--step-2);
+  font-weight: var(--bold);
+  line-height: 1.08;
+  letter-spacing: var(--track-display);
+  text-transform: uppercase;
+}
+
+.yacht__heading {
+  margin-top: 0.8rem;
+  font-size: var(--step-1);
+  font-weight: var(--bold);
+  line-height: 1.15;
+  letter-spacing: var(--track-display);
+  text-transform: uppercase;
+}
+
+.yacht__text {
+  margin-top: 1rem;
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+}
+
+.yacht__note {
+  margin-top: 1.1rem;
+  font-size: 0.68rem;
+  letter-spacing: var(--track);
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+
+.specs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.9rem 1.4rem;
+  margin: 1.1rem 0 0;
+}
+
+.specs dt {
+  font-size: 0.64rem;
+  letter-spacing: var(--track-wide);
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+
+.specs dd {
+  margin-top: 0.2rem;
+  font-size: var(--step-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.circuit {
+  display: grid;
+  margin: 1.3rem 0 0;
+  padding: 0.9rem 0 0;
+  border-top: 1px solid var(--rule);
+  list-style: none;
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--track);
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+
+.circuit li {
+  display: grid;
+  grid-template-columns: 2rem 1fr auto;
+  gap: 0.75rem;
+  padding-block: 0.3rem;
+}
+
+.circuit li span:last-child {
+  color: var(--ink-soft);
+}
+
+.system__index {
+  font-size: 0.68rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--track-wide);
+  text-transform: uppercase;
+  color: var(--glow);
+}
+
+/* Copy still to be written: visibly unfinished, never passed off as real. */
+.placeholder {
+  margin-top: 1rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px dashed var(--rule-strong);
+  font-size: 0.8rem;
+  letter-spacing: var(--track);
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+
+/* Phones: panels run full width and are read in the lower part of the
+   screen, below the drawing. */
+@media (max-width: 819px) {
+  .yacht__panel {
+    width: 100%;
+  }
+
+  .yacht__step + .yacht__step {
+    margin-top: 75vh;
+  }
+
+  /* keep the summary short enough to leave the boat in view */
+  .circuit {
+    display: none;
+  }
+}
+
+/* -------------------------------------------------------------------- work */
+/* The other jobs: a plain log joined by a timeline line on the left. */
+
+.work__head,
+.log {
+  max-width: 40rem;
+}
+
+.log {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The timeline. */
+.log::before {
   content: '';
   position: absolute;
-  inset: 0 0 auto;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--glow), transparent);
-  opacity: 0;
-  transition: opacity 0.4s var(--ease-out);
+  left: 0;
+  top: 0.45rem;
+  bottom: 0;
+  width: 1px;
+  background: linear-gradient(var(--rule-strong), var(--rule) 80%, transparent);
 }
 
-.mission:hover {
-  background: var(--bg-raise);
+.log__entry {
+  position: relative;
+  padding-left: clamp(1.6rem, 3vw, 2.6rem);
 }
 
-.mission:hover::before {
-  opacity: 1;
+.log__entry + .log__entry {
+  margin-top: clamp(3.5rem, 12vh, 6rem);
 }
 
-.mission__head {
+/* Each entry's node on the line: a small diamond. */
+.log__entry::before {
+  content: '';
+  position: absolute;
+  left: -4px;
+  top: 0.3rem;
+  width: 9px;
+  height: 9px;
+  border: 1px solid var(--rule-strong);
+  background: var(--bg);
+  transform: rotate(45deg);
+}
+
+.log__head {
   display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.4rem;
   font-size: 0.72rem;
   font-variant-numeric: tabular-nums;
   letter-spacing: var(--track-wide);
@@ -548,56 +815,54 @@ main {
   color: var(--ink-dim);
 }
 
-.mission__index {
-  color: var(--ink-soft);
+.log__index {
+  color: var(--ink);
 }
 
-.mission__title {
+.log__head span:last-child {
+  margin-left: auto;
+}
+
+.log__title {
+  margin-top: 1rem;
   font-size: var(--step-2);
   font-weight: var(--bold);
   line-height: 1.08;
   letter-spacing: var(--track-display);
   text-transform: uppercase;
-  margin-top: auto;
 }
 
-.mission__body {
+.log__text {
+  margin-top: 1rem;
   color: var(--ink-soft);
   font-size: 0.95rem;
 }
 
-.mission__status {
-  font-size: var(--step--1);
+.log__place {
+  margin-top: 1.1rem;
+  font-size: 0.72rem;
   letter-spacing: var(--track-wide);
   text-transform: uppercase;
-  color: var(--ink-dim);
-}
-
-.mission--pending .mission__title,
-.mission--pending .mission__body {
-  color: var(--ink-dim);
-}
-
-.mission--pending .mission__status {
   color: var(--glow);
 }
 
-.tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.log__entry--pending .log__title,
+.log__entry--pending .log__text {
+  color: var(--ink-dim);
 }
 
-.tags li {
-  padding: 0.3rem 0.6rem;
-  border: 1px solid var(--rule-strong);
-  font-size: 0.66rem;
-  letter-spacing: var(--track);
-  text-transform: uppercase;
-  color: var(--ink-soft);
+/* Entries slide in from the left as they arrive. */
+.js [data-slide] {
+  opacity: 0;
+  transform: translateX(-60px);
+  transition:
+    opacity 0.9s var(--ease-out),
+    transform 0.9s var(--ease-out);
+}
+
+.js [data-slide].is-in {
+  opacity: 1;
+  transform: none;
 }
 
 /* ------------------------------------------------------------- credentials */
@@ -759,14 +1024,14 @@ main {
   transform: none;
 }
 
-/* Stagger cards that arrive together. */
-.missions [data-reveal]:nth-child(2) { transition-delay: 0.08s; }
-.missions [data-reveal]:nth-child(3) { transition-delay: 0.16s; }
-.missions [data-reveal]:nth-child(4) { transition-delay: 0.24s; }
-.missions [data-reveal]:nth-child(5) { transition-delay: 0.32s; }
-
 @media (prefers-reduced-motion: reduce) {
-  [data-reveal] {
+  .js .hero__title {
+    visibility: visible;
+    animation: none;
+  }
+
+  [data-reveal],
+  .js [data-slide] {
     opacity: 1;
     transform: none;
     transition: none;
