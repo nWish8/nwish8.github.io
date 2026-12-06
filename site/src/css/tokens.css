@@ -25,6 +25,7 @@
   /* Lines */
   --rule: rgba(255, 255, 255, 0.1);
   --rule-strong: rgba(255, 255, 255, 0.28);
+  --radius-window: 1.1rem; /* corners of the 3D yacht window */
 
   /* Type */
   /*

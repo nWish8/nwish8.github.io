@@ -95,32 +95,27 @@ dd {
 }
 
 /*
-  The yacht (src/yacht/scene.js): a fixed stage behind the page. It fades in
-  over the hero's horizon, sails behind the yacht section, and slides up and
-  away with the end of that section. Labels on the drawing are HTML, placed
-  each frame from 3D positions.
+  The Earth (src/globe.js): a fixed canvas above the stars and below the page.
+  Once it has drawn its first frame it takes over from the CSS horizon, which
+  stays laid out (hidden) because the globe reads its position from it.
 */
-.yacht-stage {
+.globe {
   position: fixed;
   inset: 0;
   z-index: 0;
-  pointer-events: none;
-  opacity: 0;
-  visibility: hidden;
-  overflow: hidden;
-}
-
-.yacht-stage__canvas {
-  display: block;
   width: 100%;
   height: 100%;
+  pointer-events: none;
 }
 
-.yacht-stage__labels {
-  position: absolute;
-  inset: 0;
+.has-globe .horizon {
+  visibility: hidden;
 }
 
+/*
+  Labels on the blueprint drawing in the yacht window: HTML, placed each frame
+  from 3D positions by src/yacht/scene.js.
+*/
 .yacht-label {
   position: absolute;
   left: 0;
@@ -615,33 +610,58 @@ main {
 
 /* ------------------------------------------------------------------- yacht */
 /*
-  The first job, told over the 3D yacht. Each step is a panel that scrolls
-  past on the left; the camera reaches that step's shot as the panel reaches
-  the middle of the screen (the bottom third on phones). The gaps between
-  panels are the camera moves.
+  The first job, in two columns. Left two-thirds: the introduction, her
+  particulars and the circuit, then the text for whichever system the window
+  shows. Right third: the globe's slot beside the introduction (the globe
+  itself is a fixed canvas, src/globe.js, that docks over the slot and so
+  scrolls away with it), then the window on the live 3D yacht (src/yacht/),
+  which stays in view while the left column scrolls past.
 */
 
 .yacht {
   position: relative;
-  padding-block: 55vh 60vh;
+  padding-block: var(--section-y) calc(var(--section-y) * 0.6);
 }
 
-.yacht__flow {
+.yacht__grid {
   display: grid;
-  justify-items: start;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-areas:
+    'intro   globe'
+    'summary viewer'
+    'detail  viewer';
+  grid-template-rows: auto auto 1fr;
+  gap: clamp(1.5rem, 3vw, 2.5rem) clamp(2rem, 4vw, 4rem);
 }
 
-.yacht__step + .yacht__step {
-  margin-top: 85vh;
+.yacht__intro {
+  grid-area: intro;
+  align-self: center;
+}
+
+.yacht__globe {
+  grid-area: globe;
+  height: clamp(16rem, 28vw, 24rem);
+}
+
+.yacht__summary {
+  grid-area: summary;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(1.5rem, 3vw, 3rem);
+  align-items: start;
+}
+
+.yacht__summary .circuit {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
 }
 
 .yacht__panel {
-  width: min(27rem, 100%);
   padding: clamp(1.3rem, 2.4vw, 2rem);
   border: 1px solid var(--rule);
-  background: rgba(3, 6, 10, 0.62);
-  -webkit-backdrop-filter: blur(14px) saturate(1.1);
-  backdrop-filter: blur(14px) saturate(1.1);
+  background: var(--bg-raise);
 }
 
 .yacht__title {
@@ -664,6 +684,7 @@ main {
 
 .yacht__text {
   margin-top: 1rem;
+  max-width: var(--measure);
   color: var(--ink-soft);
   font-size: 0.95rem;
 }
@@ -680,7 +701,7 @@ main {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.9rem 1.4rem;
-  margin: 1.1rem 0 0;
+  margin: 0;
 }
 
 .specs dt {
@@ -720,6 +741,273 @@ main {
   color: var(--ink-soft);
 }
 
+/* -- the window -- */
+
+.viewer {
+  grid-area: viewer;
+  align-self: start;
+  position: sticky;
+  top: 5rem; /* clear of the top bar */
+  margin: 0;
+}
+
+.viewer__stage {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 4 / 5;
+  max-height: 68vh;
+  width: 100%;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-window);
+  background: #000;
+  outline: none;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.viewer__stage:focus-visible {
+  border-color: var(--glow);
+}
+
+.viewer[data-mode='systems'] .viewer__stage {
+  cursor: default;
+}
+
+.viewer__stage.is-dragging {
+  cursor: grabbing;
+}
+
+.viewer:fullscreen .viewer__stage {
+  aspect-ratio: auto;
+  max-height: none;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+}
+
+.viewer:fullscreen {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  background: #000;
+}
+
+.viewer:fullscreen .viewer__stage {
+  flex: 1;
+}
+
+.viewer:fullscreen .viewer__bar {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 1rem;
+}
+
+.viewer__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.viewer__labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.viewer__loading,
+.viewer__hint,
+.viewer__readout {
+  position: absolute;
+  margin: 0;
+  font-size: 0.66rem;
+  letter-spacing: var(--track-wide);
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+.viewer__loading {
+  inset: 50% auto auto 50%;
+  translate: -50% -50%;
+  color: var(--ink-dim);
+  transition: opacity 0.6s;
+}
+
+.viewer.is-ready .viewer__loading {
+  opacity: 0;
+}
+
+.viewer__hint {
+  top: 1rem;
+  left: 50%;
+  translate: -50% 0;
+  padding: 0.35rem 0.8rem;
+  background: rgba(0, 0, 0, 0.45);
+  color: var(--ink);
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+
+.viewer.is-ready:not(.has-dragged) .viewer__hint,
+.viewer.show-hint .viewer__hint {
+  opacity: 1;
+}
+
+.viewer.viewer[data-mode='systems'] .viewer__hint {
+  /* doubled class: must outweigh the two "show" rules above */
+  opacity: 0;
+}
+
+.viewer__readout {
+  left: 1rem;
+  bottom: 1rem;
+  max-width: calc(100% - 8rem); /* clear of the buttons on the right */
+  color: rgba(245, 247, 250, 0.8);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+  font-variant-numeric: tabular-nums;
+}
+
+.viewer__tools {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  display: flex;
+  gap: 0.4rem;
+}
+
+.viewer__tool {
+  display: grid;
+  place-items: center;
+  width: 2.3rem;
+  height: 2.3rem;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(0, 0, 0, 0.45);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.viewer__tool svg {
+  width: 0.9rem;
+  height: 0.9rem;
+  fill: currentColor;
+}
+
+.viewer__tool:hover,
+.viewer__tool:focus-visible {
+  border-color: var(--ink);
+}
+
+.viewer .icon-play,
+.viewer.is-paused .icon-pause {
+  display: none;
+}
+
+.viewer.is-paused .icon-play {
+  display: block;
+}
+
+.viewer__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  margin-top: 0.9rem;
+}
+
+.viewer__modes {
+  display: flex;
+  border: 1px solid var(--rule-strong);
+}
+
+.viewer__mode {
+  min-height: 2.4rem;
+  padding: 0.1rem 1.1rem 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 0.7rem;
+  letter-spacing: var(--track-wide);
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.viewer__mode[aria-pressed='true'] {
+  background: var(--ink);
+  color: #000;
+}
+
+.viewer__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.viewer__chips[hidden] {
+  display: none;
+}
+
+.chip {
+  min-height: 2.2rem;
+  padding: 0.1rem 0.95rem 0;
+  border: 1px solid var(--rule-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 0.68rem;
+  letter-spacing: var(--track);
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+
+.chip:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.chip[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #000;
+}
+
+.viewer__mode:focus-visible,
+.chip:focus-visible {
+  outline: 1px solid var(--glow);
+  outline-offset: 2px;
+}
+
+.viewer__caption {
+  margin-top: 0.9rem;
+  font-size: 0.68rem;
+  letter-spacing: var(--track);
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+
+/* -- the systems, under the window -- */
+
+.yacht__detail {
+  grid-area: detail;
+  align-self: start;
+  display: grid;
+  gap: 1rem;
+}
+
+/* With the window working, only the system on show is listed. */
+.yacht__detail.is-tabbed .system {
+  display: none;
+}
+
+.yacht__detail.is-tabbed .system.is-active {
+  display: block;
+  max-width: 46rem;
+}
+
 .system__index {
   font-size: 0.68rem;
   font-variant-numeric: tabular-nums;
@@ -739,24 +1027,41 @@ main {
   color: var(--ink-dim);
 }
 
-/* Phones: panels run full width and are read in the lower part of the
-   screen, below the drawing. */
+/* Phones and tablets: one column, the globe after the introduction. */
 @media (max-width: 819px) {
-  .yacht__panel {
-    width: 100%;
+  .yacht__grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'intro' 'globe' 'summary' 'viewer' 'detail';
+    grid-template-rows: none;
   }
 
-  .yacht__step + .yacht__step {
-    margin-top: 75vh;
+  .yacht__globe {
+    height: min(72vw, 22rem);
   }
 
-  /* keep the summary short enough to leave the boat in view */
-  .circuit {
-    display: none;
+  .yacht__summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .viewer {
+    position: static;
+  }
+
+  .viewer__stage {
+    max-height: 78vh;
+  }
+
+  .viewer__readout {
+    right: 6rem;
+    line-height: 1.6;
+  }
+
+  .viewer__bar {
+    gap: 0.75rem;
   }
 }
 
-/* -------------------------------------------------------------------- work */
+
 /* The other jobs: a plain log joined by a timeline line on the left. */
 
 .work__head,

@@ -1,5 +1,5 @@
 /**
- * Entry point. Wires the constellation background, the 3D yacht behind the
+ * Entry point. Wires the constellation background, the 3D yacht window in the
  * first job, the top bar, scroll reveals and the contact lines. No framework:
  * every element it touches is already in index.html.
  */
@@ -116,14 +116,21 @@ async function mountDecode() {
 
 /* -------------------------------------------------------------------- yacht */
 /*
-  The first job is told over a 3D model of the yacht (src/yacht/): it takes
-  over from the hero's horizon, sails behind the intro, then turns into a
-  blueprint of her systems, one per step. three.js (~150 kB) loads after the
-  page; if WebGL is unavailable the CSS horizon stays and the panels still
-  read as plain text.
+  The first job, with a live 3D window on the yacht (src/yacht/): at sea in
+  two kinds of weather, or as a blueprint of her systems with the text for
+  each one under the window. three.js (~160 kB) loads only when the window
+  nears the screen; without WebGL the window is removed and the system
+  panels all show as plain text.
 */
 
 const nmText = (nm) => (Math.round(nm / 10) * 10).toLocaleString('en-GB');
+
+// What the readout says for each weather: wind, sea (significant height),
+// boat speed. Keep in step with the presets in yacht/weather.js.
+const READOUT = {
+  golden: 'Golden hour · wind 17 kn · sea 3 m · 11.5 kn',
+  squall: 'Squall · wind 32 kn · sea 3.5 m · 14 kn',
+};
 
 function mountYacht() {
   const section = document.querySelector('#work');
@@ -143,25 +150,139 @@ function mountYacht() {
   const total = document.querySelector('#circuitTotal');
   if (total) total.textContent = nmText(VOYAGE.total);
 
+  const viewer = document.querySelector('#yachtViewer');
   const stage = document.querySelector('#yachtStage');
   const canvas = document.querySelector('#yachtCanvas');
-  if (!stage || !canvas) return;
-  import('./yacht/scene.js')
-    .then(({ createYachtScene }) => {
-      const yacht = createYachtScene({
+  const detail = document.querySelector('#yachtDetail');
+  if (!viewer || !stage || !canvas) return;
+  const gl = document.createElement('canvas').getContext('webgl2');
+  if (!gl) return; // panels stay as plain text
+  gl.getExtension('WEBGL_lose_context')?.loseContext();
+  viewer.hidden = false;
+  detail?.classList.add('is-tabbed');
+
+  const panels = [...(detail?.querySelectorAll('[data-system]') ?? [])];
+  const hint = document.querySelector('#yachtHint');
+  // On a touchscreen only sideways swipes turn the view (see yacht/controls.js).
+  if (hint && matchMedia('(pointer: coarse)').matches) hint.textContent = 'Swipe sideways to look around';
+  const readout = document.querySelector('#yachtReadout');
+  const pauseBtn = document.querySelector('#yachtPause');
+  const fullBtn = document.querySelector('#yachtFull');
+  let yacht = null;
+  let hintTimer = 0;
+
+  function show(state) {
+    viewer.dataset.mode = state.mode;
+    viewer.querySelectorAll('[data-mode]').forEach((b) => {
+      if (b.tagName === 'BUTTON') b.setAttribute('aria-pressed', String(b.dataset.mode === state.mode));
+    });
+    viewer.querySelectorAll('.viewer__chips').forEach((g) => (g.hidden = g.dataset.for !== state.mode));
+    viewer.querySelectorAll('[data-weather]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.weather === state.weather)));
+    viewer.querySelectorAll('[data-system]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.system === (state.system || ''))));
+    const id = state.mode === 'systems' ? state.system || '' : '';
+    panels.forEach((p) => p.classList.toggle('is-active', p.dataset.system === id));
+    if (readout) readout.textContent = state.mode === 'sail' ? READOUT[state.weather] : '';
+    pauseBtn?.setAttribute('aria-pressed', String(state.paused));
+    pauseBtn?.setAttribute('aria-label', state.paused ? 'Play' : 'Pause');
+    viewer.classList.toggle('is-paused', state.paused);
+  }
+  show({ mode: 'sail', weather: 'golden', system: null, paused: reduceMotion });
+
+  const flashHint = (text) => {
+    if (!hint) return;
+    hint.textContent = text;
+    viewer.classList.add('show-hint');
+    clearTimeout(hintTimer);
+    hintTimer = setTimeout(() => viewer.classList.remove('show-hint'), 1600);
+  };
+
+  viewer.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b || !yacht) return;
+    if (b.dataset.weather) yacht.setWeather(b.dataset.weather);
+    else if (b.dataset.system !== undefined && b.classList.contains('chip')) yacht.setSystem(b.dataset.system);
+    else if (b.dataset.mode) yacht.setMode(b.dataset.mode);
+    else if (b === pauseBtn) yacht.togglePause();
+    else if (b === fullBtn) {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else viewer.requestFullscreen?.().catch(() => {});
+    }
+  });
+
+  stage.addEventListener('keydown', (e) => {
+    if (!yacht) return;
+    const order = ['golden', 'squall'];
+    if (/^[1-2]$/.test(e.key)) {
+      yacht.setMode('sail');
+      yacht.setWeather(order[Number(e.key) - 1]);
+    } else if (e.key === ' ') {
+      e.preventDefault();
+      yacht.togglePause();
+    } else yacht.key(e);
+  });
+
+  stage.addEventListener('pointerdown', () => viewer.classList.add('has-dragged'), { once: true });
+
+  // Load three.js and the scene only as the window comes near the screen.
+  const io = new IntersectionObserver(
+    (entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
+      io.disconnect();
+      import('./yacht/scene.js')
+        .then(({ createYachtScene }) => {
+          yacht = createYachtScene({
+            canvas,
+            viewer: stage,
+            labelHost: document.querySelector('#yachtLabels'),
+            reduceMotion,
+            onHint: () => flashHint('Ctrl + scroll to zoom'),
+            onState: show,
+          });
+          viewer.classList.add('is-ready');
+          if (import.meta.env.DEV) window.__yacht = yacht;
+        })
+        .catch((err) => {
+          // The module failed or WebGL gave out: carry on without the window.
+          console.warn('Yacht scene unavailable:', err);
+          viewer.remove();
+          detail?.classList.remove('is-tabbed');
+        });
+    },
+    { rootMargin: '600px 0px' }
+  );
+  io.observe(viewer);
+}
+
+/* -------------------------------------------------------------------- globe */
+/*
+  The Earth that the hero's horizon turns into (src/globe.js). three.js and the
+  texture load after the page; the globe replaces the CSS horizon only once it
+  has drawn, and without WebGL the horizon simply stays. With reduced motion
+  there is no hand-over: the horizon stays and the globe just sits in its slot.
+*/
+
+function mountGlobe() {
+  const canvas = document.querySelector('#globe');
+  const slot = document.querySelector('#globeSlot');
+  const hero = document.querySelector('.hero');
+  const horizon = document.querySelector('.horizon');
+  if (!canvas || !slot || !hero || !horizon) return;
+  import('./globe.js')
+    .then(({ createGlobe }) =>
+      createGlobe({
         canvas,
-        labelHost: document.querySelector('#yachtLabels'),
-        hero: document.querySelector('.hero'),
-        horizon: document.querySelector('.horizon'),
-        section,
+        hero,
+        horizon,
+        slot,
         reduceMotion,
-      });
-      if (import.meta.env.DEV) window.__yacht = yacht;
-    })
+        onReady() {
+          if (!reduceMotion) document.documentElement.classList.add('has-globe');
+        },
+      })
+    )
     .catch((err) => {
-      // No WebGL, or the module failed: keep the CSS horizon, carry on without.
-      console.warn('Yacht scene unavailable:', err);
-      stage.remove();
+      console.warn('Globe unavailable:', err);
+      canvas.remove();
     });
 }
 
@@ -235,6 +356,7 @@ function mountContact() {
 
 mountSky();
 mountDecode();
+mountGlobe();
 mountYacht();
 mountTopbar();
 mountReveals();

@@ -51,7 +51,11 @@ export function mastPoint(h) {
 
 /* -------------------------------------------------------------- textures */
 
-/** Dark grey membrane: fibre lines, batten pockets, a slightly paler luff tape. */
+/**
+ * Dark grey membrane: fibre lines, batten pockets, a slightly paler luff tape.
+ * The alpha channel is how much light the cloth lets through (see sailMaterial):
+ * the membrane passes some, the fibres less, batten pockets and tape little.
+ */
 function sailTexture(battens) {
   const c = document.createElement('canvas');
   c.width = 512;
@@ -79,10 +83,52 @@ function sailTexture(battens) {
   // luff tape
   g.fillStyle = 'rgba(160, 165, 172, 0.5)';
   g.fillRect(0, 0, 10, 1024);
+  // light passing through: cut back the alpha where the cloth is denser
+  g.globalCompositeOperation = 'destination-out';
+  g.fillStyle = 'rgba(0, 0, 0, 0.15)';
+  g.fillRect(0, 0, 512, 1024);
+  g.lineWidth = 2;
+  for (let i = 0; i < 160; i++) {
+    g.strokeStyle = `rgba(0, 0, 0, ${0.15 + Math.random() * 0.2})`;
+    g.beginPath();
+    const fromHead = Math.random() < 0.5;
+    g.moveTo(fromHead ? 0 : 512, fromHead ? 0 : 1024);
+    g.quadraticCurveTo(256 + Math.random() * 200 - 100, 512, Math.random() * 512, Math.random() * 1024);
+    g.stroke();
+  }
+  g.fillStyle = 'rgba(0, 0, 0, 0.8)';
+  for (const v of battens) g.fillRect(0, 1024 - v * 1024 - 7, 512, 14);
+  g.fillRect(0, 0, 12, 1024);
+  g.globalCompositeOperation = 'source-over';
   const t = new CanvasTexture(c);
   t.colorSpace = SRGBColorSpace;
   t.anisotropy = 8;
   return t;
+}
+
+/**
+ * Sailcloth lets light through. With the sun on the far side the sail glows,
+ * warm through the membrane, with the battens, tape and fibres dark against it.
+ * Uses the scene's first directional light (the sun or moon).
+ */
+function sailMaterial(map) {
+  const m = new MeshStandardMaterial({ map, roughness: 0.62, side: DoubleSide });
+  m.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      `#if NUM_DIR_LIGHTS > 0
+        {
+          vec3 Ld = directionalLights[0].direction;
+          float through = max(-dot(normal, Ld), 0.0);
+          // light passing straight through, plus a little scattered about
+          outgoingLight += directionalLights[0].color * vec3(1.0, 0.82, 0.6)
+            * diffuseColor.a * (0.55 * through + 0.07);
+        }
+      #endif
+      #include <opaque_fragment>`
+    );
+  };
+  return m;
 }
 
 /* ------------------------------------------------------------- surfaces */
@@ -233,11 +279,11 @@ export function createRig() {
   seg(sheetTop, new Vector3(sheetTop.x, deckY(sheetTop.x, 0) + 2.25, sheetTop.z * 0.6));
 
   // Sails
-  const mainMat = new MeshStandardMaterial({ map: sailTexture(MAIN_BATTENS), roughness: 0.62, side: DoubleSide });
+  const mainMat = sailMaterial(sailTexture(MAIN_BATTENS));
   const main = new Mesh(surface(mainPoint, 24, 48), mainMat);
   main.name = 'main';
   group.add(main);
-  const jibMat = new MeshStandardMaterial({ map: sailTexture(JIB_BATTENS), roughness: 0.62, side: DoubleSide });
+  const jibMat = sailMaterial(sailTexture(JIB_BATTENS));
   const jib = new Mesh(surface(jibPoint, 20, 40), jibMat);
   jib.name = 'jib';
   group.add(jib);

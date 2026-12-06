@@ -29,11 +29,8 @@
 
     <!-- Drifting constellation. Fixed behind the whole page; fades as you scroll. -->
     <canvas class="sky" id="sky" aria-hidden="true"></canvas>
-    <!-- The yacht: takes over from the hero's horizon and sails behind the work. -->
-    <div class="yacht-stage" id="yachtStage" aria-hidden="true">
-      <canvas class="yacht-stage__canvas" id="yachtCanvas"></canvas>
-      <div class="yacht-stage__labels" id="yachtLabels"></div>
-    </div>
+    <!-- The Earth: takes over from the hero's horizon and docks beside the first job. -->
+    <canvas class="globe" id="globe" aria-hidden="true"></canvas>
 
     <header class="topbar" id="topbar">
       <a class="topbar__mark" href="#top">Nick Wishart</a>
@@ -81,17 +78,19 @@
 
       <!-- ------------------------------------------------------- the yacht -->
       <!--
-        The 3D yacht (src/yacht/) plays behind this section. Each element with
-        data-shot is a camera position, reached when it is centred on screen
-        (on phones, when its bottom edge nears the foot of the screen):
-          intro, summary   the boat sailing, from her aft port quarter
-          blueprint        side elevation, the world turned into a drawing
-          power ... maintenance   one system lit at a time (src/yacht/systems.js)
+        Two columns: the words on the left two-thirds; on the right, first the
+        globe (src/globe.js, a fixed canvas that docks over #globeSlot after
+        taking over from the hero's horizon), then the window on the 3D yacht
+        (src/yacht/). "At sea" shows her sailing in two kinds of weather;
+        "Systems" turns her into a blueprint and lights one onboard system at a
+        time. The panels at the foot of the left column are the text for each
+        system (data-system matches src/yacht/systems.js); without WebGL the
+        window is removed and every panel shows.
         Copy is edited here. Text marked .placeholder is waiting for Nick's notes.
       -->
       <section class="yacht" id="work" aria-labelledby="yachtTitle">
-        <div class="shell yacht__flow">
-          <div class="yacht__step yacht__panel" data-shot="intro">
+        <div class="shell yacht__grid">
+          <div class="yacht__intro" data-reveal>
             <p class="eyebrow">Work · 01 · Marine engineering</p>
             <h2 class="yacht__title" id="yachtTitle">Sole engineer, 45&nbsp;m carbon sloop</h2>
             <p class="yacht__text">
@@ -100,8 +99,10 @@
             </p>
           </div>
 
-          <div class="yacht__step yacht__panel" data-shot="summary">
-            <p class="eyebrow">In summary</p>
+          <!-- Where the globe docks, beside the first card. -->
+          <div class="yacht__globe" id="globeSlot" aria-hidden="true"></div>
+
+          <div class="yacht__summary" data-reveal>
             <dl class="specs">
               <div><dt>Length overall</dt><dd>44.85 m</dd></div>
               <div><dt>Waterline</dt><dd>37.66 m</dd></div>
@@ -113,57 +114,103 @@
             <ol class="circuit" id="circuitLegs" aria-label="Legs of the circuit"></ol>
           </div>
 
-          <div class="yacht__step yacht__panel" data-shot="blueprint">
-            <p class="eyebrow">Systems</p>
-            <h3 class="yacht__heading">The boat as a set of systems</h3>
-            <p class="yacht__text">
-              The major systems on board, one at a time, and what my role was in keeping each of
-              them running.
-            </p>
-            <p class="yacht__note">Schematic. Equipment positions are indicative, not the yacht's actual layout.</p>
+          <figure class="viewer" id="yachtViewer" data-mode="sail" hidden>
+            <div class="viewer__stage" id="yachtStage" tabindex="0"
+              aria-label="Live 3D view of the yacht. Drag or use the arrow keys to look around; 1 and 2 change the weather; Space pauses.">
+              <canvas class="viewer__canvas" id="yachtCanvas"></canvas>
+              <div class="viewer__labels" id="yachtLabels" aria-hidden="true"></div>
+              <p class="viewer__loading" aria-hidden="true">Building the sea and sky…</p>
+              <p class="viewer__hint" id="yachtHint" aria-hidden="true">Drag to look around</p>
+              <p class="viewer__readout" id="yachtReadout" aria-live="polite"></p>
+              <div class="viewer__tools">
+                <button class="viewer__tool" type="button" id="yachtPause" aria-pressed="false" aria-label="Pause">
+                  <svg class="icon-pause" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3h3v10H4zM9 3h3v10H9z" /></svg>
+                  <svg class="icon-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3l8 5-8 5z" /></svg>
+                </button>
+                <button class="viewer__tool" type="button" id="yachtFull" aria-label="Full screen">
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" stroke-width="1.4" /></svg>
+                </button>
+              </div>
+            </div>
+            <div class="viewer__bar">
+              <div class="viewer__modes" role="group" aria-label="View">
+                <button type="button" class="viewer__mode" data-mode="sail" aria-pressed="true">At sea</button>
+                <button type="button" class="viewer__mode" data-mode="systems" aria-pressed="false">Systems</button>
+              </div>
+              <div class="viewer__chips" data-for="sail" role="group" aria-label="Weather">
+                <button type="button" class="chip" data-weather="golden" aria-pressed="true">Golden hour</button>
+                <button type="button" class="chip" data-weather="squall" aria-pressed="false">Squall</button>
+              </div>
+              <div class="viewer__chips" data-for="systems" role="group" aria-label="System" hidden>
+                <button type="button" class="chip" data-system="" aria-pressed="true">Overview</button>
+                <button type="button" class="chip" data-system="power" aria-pressed="false">Power</button>
+                <button type="button" class="chip" data-system="hydraulics" aria-pressed="false">Hydraulics</button>
+                <button type="button" class="chip" data-system="propulsion" aria-pressed="false">Propulsion</button>
+                <button type="button" class="chip" data-system="watermakers" aria-pressed="false">Watermakers</button>
+                <button type="button" class="chip" data-system="hvac" aria-pressed="false">HVAC</button>
+                <button type="button" class="chip" data-system="tanks" aria-pressed="false">Tanks</button>
+                <button type="button" class="chip" data-system="maintenance" aria-pressed="false">Maintenance</button>
+              </div>
+            </div>
+            <figcaption class="viewer__caption">
+              Rendered live in your browser from code: no 3D model files, photos or images. Hull and
+              rig drawn from published dimensions; the systems are schematic.
+            </figcaption>
+          </figure>
+
+          <div class="yacht__detail" id="yachtDetail">
+            <div class="yacht__panel system" data-system="">
+              <p class="eyebrow">Systems</p>
+              <h3 class="yacht__heading">The boat as a set of systems</h3>
+              <p class="yacht__text">
+                The major systems on board, one at a time, and what my role was in keeping each of
+                them running.
+              </p>
+              <p class="yacht__note">Schematic. Equipment positions are indicative, not the yacht's actual layout.</p>
+            </div>
+
+            <article class="yacht__panel system" data-system="power">
+              <p class="system__index">System 01 / 07</p>
+              <h3 class="yacht__heading">Generation &amp; distribution</h3>
+              <p class="placeholder">Notes to come: my role on this system.</p>
+            </article>
+
+            <article class="yacht__panel system" data-system="hydraulics">
+              <p class="system__index">System 02 / 07</p>
+              <h3 class="yacht__heading">Hydraulics &amp; lifting keel</h3>
+              <p class="placeholder">Notes to come: my role on this system.</p>
+            </article>
+
+            <article class="yacht__panel system" data-system="propulsion">
+              <p class="system__index">System 03 / 07</p>
+              <h3 class="yacht__heading">Propulsion</h3>
+              <p class="placeholder">Notes to come: my role on this system.</p>
+            </article>
+
+            <article class="yacht__panel system" data-system="watermakers">
+              <p class="system__index">System 04 / 07</p>
+              <h3 class="yacht__heading">Watermakers</h3>
+              <p class="placeholder">Notes to come: my role on this system.</p>
+            </article>
+
+            <article class="yacht__panel system" data-system="hvac">
+              <p class="system__index">System 05 / 07</p>
+              <h3 class="yacht__heading">HVAC</h3>
+              <p class="placeholder">Notes to come: my role on this system.</p>
+            </article>
+
+            <article class="yacht__panel system" data-system="tanks">
+              <p class="system__index">System 06 / 07</p>
+              <h3 class="yacht__heading">Fuel &amp; fresh water</h3>
+              <p class="placeholder">Notes to come: my role on this system.</p>
+            </article>
+
+            <article class="yacht__panel system" data-system="maintenance">
+              <p class="system__index">System 07 / 07</p>
+              <h3 class="yacht__heading">Planned maintenance</h3>
+              <p class="placeholder">Notes to come: my role on this system.</p>
+            </article>
           </div>
-
-          <article class="yacht__step yacht__panel system" data-shot="power">
-            <p class="system__index">System 01 / 07</p>
-            <h3 class="yacht__heading">Generation &amp; distribution</h3>
-            <p class="placeholder">Notes to come: my role on this system.</p>
-          </article>
-
-          <article class="yacht__step yacht__panel system" data-shot="hydraulics">
-            <p class="system__index">System 02 / 07</p>
-            <h3 class="yacht__heading">Hydraulics &amp; lifting keel</h3>
-            <p class="placeholder">Notes to come: my role on this system.</p>
-          </article>
-
-          <article class="yacht__step yacht__panel system" data-shot="propulsion">
-            <p class="system__index">System 03 / 07</p>
-            <h3 class="yacht__heading">Propulsion</h3>
-            <p class="placeholder">Notes to come: my role on this system.</p>
-          </article>
-
-          <article class="yacht__step yacht__panel system" data-shot="watermakers">
-            <p class="system__index">System 04 / 07</p>
-            <h3 class="yacht__heading">Watermakers</h3>
-            <p class="placeholder">Notes to come: my role on this system.</p>
-          </article>
-
-          <article class="yacht__step yacht__panel system" data-shot="hvac">
-            <p class="system__index">System 05 / 07</p>
-            <h3 class="yacht__heading">HVAC</h3>
-            <p class="placeholder">Notes to come: my role on this system.</p>
-          </article>
-
-          <article class="yacht__step yacht__panel system" data-shot="tanks">
-            <p class="system__index">System 06 / 07</p>
-            <h3 class="yacht__heading">Fuel &amp; fresh water</h3>
-            <p class="placeholder">Notes to come: my role on this system.</p>
-          </article>
-
-          <article class="yacht__step yacht__panel system" data-shot="maintenance">
-            <p class="system__index">System 07 / 07</p>
-            <h3 class="yacht__heading">Planned maintenance</h3>
-            <p class="placeholder">Notes to come: my role on this system.</p>
-          </article>
         </div>
       </section>
 
