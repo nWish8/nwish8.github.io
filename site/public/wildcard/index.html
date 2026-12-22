@@ -45,6 +45,10 @@ header p{margin:10px 0 0;color:var(--mute);max-width:62ch}
 .vbtn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 svg#map{display:block;width:100%;height:auto;aspect-ratio:1000/900;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
 svg#map.drag{cursor:grabbing}
+#relief{mix-blend-mode:multiply;pointer-events:none}
+/* dark theme: multiplying over dark land hides the relief, so lighten high ground instead */
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #relief{mix-blend-mode:screen;filter:invert(1) hue-rotate(180deg);opacity:.7}}
+:root[data-theme=dark] #relief{mix-blend-mode:screen;filter:invert(1) hue-rotate(180deg);opacity:.7}
 .hit{fill:transparent;cursor:pointer}
 .mapwrap{position:relative}
 .zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;border-radius:12px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.22)}
@@ -131,7 +135,7 @@ footer{border-top:1px solid var(--line);padding:16px 0 28px;color:var(--mute);fo
       <svg id="map" viewBox="0 0 1000 900" role="img" aria-label="Map of South Africa and Eswatini with Wild Card parks marked by cluster">
         <rect x="-1000" y="-1000" width="3000" height="3000" fill="var(--sea)"/>
         <defs><clipPath id="za"><path id="zaclip"/></clipPath><clipPath id="notza"><path id="notzaclip" clip-rule="evenodd"/></clipPath></defs>
-        <g id="nbs"></g><g id="pvs"></g><g id="cty"></g><g id="pks"></g><g id="geo"></g><g id="mks"></g><g id="lbs"></g><g id="hits"></g>
+        <g id="nbs"></g><g id="pvs"></g><g id="cty"></g><image id="relief" href="relief.webp" x="-60" y="-60" width="1120" height="1020" preserveAspectRatio="none" aria-hidden="true"/><g id="pks"></g><g id="geo"></g><g id="mks"></g><g id="lbs"></g><g id="hits"></g>
       </svg>
       <div class="zoom"><button type="button" data-z="in" aria-label="Zoom in">+</button><button type="button" data-z="out" aria-label="Zoom out">−</button></div>
       <div class="ghint" id="ghint" aria-hidden="true"></div>
@@ -149,7 +153,7 @@ footer{border-top:1px solid var(--line);padding:16px 0 28px;color:var(--mute);fo
     <div><h3>Across the border</h3><p>Kgalagadi's Botswana side and |Ai-|Ais in Namibia are drawn dashed. Those sides are run by their own countries' park services, so ask at the gate before counting on the card there.</p></div>
   </div>
 </section>
-<footer class="wrap">Park list from SANParks' <a href="https://www.sanparks.org/rewards/wild-card/partner-parks-reserves-resorts">Wild Card partner parks</a> page, December 2026. Photos from Wikimedia Commons; each is credited under the picture. Borders: Natural Earth and geoBoundaries (CC BY 3.0 IGO). Park outlines © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL).</footer>
+<footer class="wrap">Park list from SANParks' <a href="https://www.sanparks.org/rewards/wild-card/partner-parks-reserves-resorts">Wild Card partner parks</a> page, December 2026. Photos from Wikimedia Commons; each is credited under the picture. Borders: Natural Earth and geoBoundaries (CC BY 3.0 IGO). Park outlines © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL). Relief shading from <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a> (<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">SRTM, GMTED2010, ETOPO1 and others</a>).</footer>
 
 <script>
 {
