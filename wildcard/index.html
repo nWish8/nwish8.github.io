@@ -43,7 +43,16 @@ header p{margin:10px 0 0;color:var(--mute);max-width:62ch}
 .views{margin:0;padding:0 8px 4px}
 .vbtn{appearance:none;border:1px solid var(--edge);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 13px;min-height:40px;font:500 14px Inter,sans-serif;cursor:pointer;white-space:nowrap}
 .vbtn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-svg#map{display:block;width:100%;height:auto;aspect-ratio:1000/900;touch-action:manipulation}
+svg#map{display:block;width:100%;height:auto;aspect-ratio:1000/900;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
+svg#map.drag{cursor:grabbing}
+.hit{fill:transparent;cursor:pointer}
+.mapwrap{position:relative}
+.zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;border-radius:12px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.22)}
+.zoom button{appearance:none;border:0;width:44px;height:44px;background:var(--bg);color:var(--ink);font:500 24px/1 Inter,sans-serif;cursor:pointer;display:grid;place-items:center}
+.zoom button+button{border-top:1px solid var(--line)}
+.zoom button:focus-visible{outline:3px solid var(--cn);outline-offset:-3px}
+.ghint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.72);color:#fff;padding:10px 14px;border-radius:10px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;white-space:nowrap}
+.ghint.on{opacity:1}
 .nb{fill:var(--nb);stroke:var(--edge);stroke-width:.6;vector-effect:non-scaling-stroke}
 .pv{fill:var(--land);stroke:var(--pv);stroke-width:1;vector-effect:non-scaling-stroke}
 .sa{fill:none;stroke:var(--edge);stroke-width:1.3;vector-effect:non-scaling-stroke}
@@ -111,18 +120,22 @@ footer{border-top:1px solid var(--line);padding:16px 0 28px;color:var(--mute);fo
 <body>
 <header class="wrap">
   <h1>Where your Wild Card can take you</h1>
-  <p>Every park and reserve the Wild Card opens, coloured by the cluster that covers it. Tap a dot, or a name in the list, to see the place.</p>
+  <p>Every park and reserve the Wild Card opens, coloured by the cluster that covers it. Tap a dot, or a name in the list, to see the place. Drag and pinch the map to explore it.</p>
   <div class="rail chips" id="chips"></div>
 </header>
 <div class="band">
   <div class="stage">
     <div class="mapbox" id="mapbox">
       <div class="rail views" id="views"></div>
+      <div class="mapwrap">
       <svg id="map" viewBox="0 0 1000 900" role="img" aria-label="Map of South Africa and Eswatini with Wild Card parks marked by cluster">
         <rect x="-1000" y="-1000" width="3000" height="3000" fill="var(--sea)"/>
         <defs><clipPath id="za"><path id="zaclip"/></clipPath><clipPath id="notza"><path id="notzaclip" clip-rule="evenodd"/></clipPath></defs>
-        <g id="nbs"></g><g id="pvs"></g><g id="cty"></g><g id="pks"></g><g id="geo"></g><g id="mks"></g><g id="lbs"></g>
+        <g id="nbs"></g><g id="pvs"></g><g id="cty"></g><g id="pks"></g><g id="geo"></g><g id="mks"></g><g id="lbs"></g><g id="hits"></g>
       </svg>
+      <div class="zoom"><button type="button" data-z="in" aria-label="Zoom in">+</button><button type="button" data-z="out" aria-label="Zoom out">−</button></div>
+      <div class="ghint" id="ghint" aria-hidden="true"></div>
+      </div>
       <div id="tip" aria-hidden="true"></div>
     </div>
     <aside id="panel"></aside>
@@ -348,6 +361,7 @@ $('notzaclip').setAttribute('d','M-1000,-1000H3000V3000H-1000Z'+SA);
 const oEl=(k,d,cls,clip)=>{const p=PK.find(q=>q.n===k);const at={d,class:'po '+p.c+cls};if(clip)at['clip-path']=clip;const e=mk('path',at);e.dataset.i=p.i;$('pks').append(e);return e};
 const oEls=[...Object.keys(XO).map(k=>oEl(k,XO[k],' far','url(#notza)')),...Object.keys(PO).map(k=>oEl(k,PO[k],'',PK.find(q=>q.n===k).c==='sz'?null:'url(#za)'))];
 const geoEls=GEO.map(g=>{const t=mk('text',{x:g.x,y:g.y,'text-anchor':'middle',class:'geo'+(g.k==='c'?' c':'')});t.textContent=g.t;$('geo').append(t);return t});
+const hEls=PK.map(p=>{const c=mk('circle',{cx:p.x,cy:p.y,r:12,class:'hit','aria-hidden':'true'});c.dataset.i=p.i;$('hits').append(c);return c});
 const mEls=PK.map(p=>{const c=mk('circle',{cx:p.x,cy:p.y,r:6,class:'m '+p.c,tabindex:0,role:'button','aria-label':p.n+', '+CL[p.c].n});c.dataset.i=p.i;$('mks').append(c);return c});
 const lEls=PK.map(p=>{const t=mk('text',{class:'lb'});t.textContent=p.n.replace(' National Park',' NP').replace(' Nature Reserve','').replace(' Wilderness Area','').replace(' Transfrontier Park','').replace('Garden Route NP: ','');$('lbs').append(t);return t});
 
@@ -358,6 +372,7 @@ function px(){return vb[2]/(svg.clientWidth||1000)}
 function draw(){
  svg.setAttribute('viewBox',vb.join(' '));
  const u=px(),r=Math.max(4.5,Math.min(7,svg.clientWidth/120))*u,fs=12.5*u;
+ hEls.forEach((c,i)=>{c.setAttribute('r',13*u);c.style.display=on(PK[i])?'':'none'});
  mEls.forEach((c,i)=>{c.setAttribute('r',i===sel?r*1.5:r);c.setAttribute('stroke-width',(i===sel?2.5:1.5)*u);c.classList.toggle('off',!on(PK[i]));c.classList.toggle('hl',i===sel)});
  oEls.forEach(e=>{const i=+e.dataset.i;e.classList.toggle('off',!on(PK[i]));e.classList.toggle('hl',i===sel)});
  geoEls.forEach((t,i)=>{const g=GEO[i];t.setAttribute('font-size',(g.k==='c'?12:g.k==='o'?13:11.5)*u);});
@@ -469,6 +484,38 @@ $('views').addEventListener('click',e=>{const b=e.target.closest('.vbtn');if(!b)
 $('panel').addEventListener('click',e=>{const b=e.target.closest('.pk');if(!b)return;const p=PK[+b.dataset.i];
  const w=180,h=w*.9;vi=-1;views();go([p.x-w/2,p.y-h/2,w,h]);
  pick(p.i);openSheet(p.i,b);$('mapbox').scrollIntoView({behavior:'smooth',block:'start'})});
+// ---- pan & zoom like a maps app: drag, pinch, double-tap, ctrl/pinch-wheel, +/- buttons ----
+const MINW=30,MAXW=1100,AR=.9;
+function clampVb([x,y,w]){w=Math.max(MINW,Math.min(MAXW,w));const h=w*AR,cx=Math.max(-40,Math.min(1040,x+w/2)),cy=Math.max(-40,Math.min(940,y+h/2));return[cx-w/2,cy-h/2,w,h]}
+let raf=0;const redraw=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
+function freeView(){cancelAnimationFrame(anim);if(vi!==-1){vi=-1;views()}}
+function zoomAt(cx,cy,f,animate){const r=svg.getBoundingClientRect(),fx=(cx-r.left)/r.width,fy=(cy-r.top)/r.height,wx=vb[0]+fx*vb[2],wy=vb[1]+fy*vb[3];
+ const w=Math.max(MINW,Math.min(MAXW,vb[2]*f)),to=clampVb([wx-fx*w,wy-fy*w*AR,w]);freeView();if(animate)go(to);else{vb=to;redraw()}}
+const pts=new Map();let g0=null,moved=false,tap0=null;
+function grip(){const p=[...pts.values()],r=svg.getBoundingClientRect();
+ if(p.length===1)g0={v:[...vb],a:p[0],r};
+ else if(p.length>1)g0={v:[...vb],r,m:[(p[0][0]+p[1][0])/2,(p[0][1]+p[1][1])/2],d:Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1])||1};}
+svg.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;if(!pts.size)moved=false;pts.set(e.pointerId,[e.clientX,e.clientY]);grip()});
+addEventListener('pointermove',e=>{if(!pts.has(e.pointerId)||!g0)return;pts.set(e.pointerId,[e.clientX,e.clientY]);const p=[...pts.values()],{v,r}=g0;
+ if(p.length===1){const dx=p[0][0]-g0.a[0],dy=p[0][1]-g0.a[1];if(!moved&&Math.hypot(dx,dy)<7)return;
+  if(!moved){moved=true;freeView();svg.classList.add('drag')}vb=clampVb([v[0]-dx*v[2]/r.width,v[1]-dy*v[3]/r.height,v[2]])}
+ else{if(!moved){moved=true;freeView()}const m=[(p[0][0]+p[1][0])/2,(p[0][1]+p[1][1])/2],d=Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1])||1;
+  const fx=(g0.m[0]-r.left)/r.width,fy=(g0.m[1]-r.top)/r.height,wx=v[0]+fx*v[2],wy=v[1]+fy*v[3],w=Math.max(MINW,Math.min(MAXW,v[2]*g0.d/d));
+  vb=clampVb([wx-(m[0]-r.left)/r.width*w,wy-(m[1]-r.top)/r.height*w*AR,w])}
+ redraw()});
+function lift(e){if(!pts.delete(e.pointerId))return;
+ if(pts.size){grip();return}
+ g0=null;svg.classList.remove('drag');
+ if(e.type==='pointerup'&&!moved&&e.target.dataset?.i===undefined){ // double-tap empty map: zoom in there
+  const t=performance.now();if(tap0&&t-tap0.t<320&&Math.hypot(e.clientX-tap0.x,e.clientY-tap0.y)<30){tap0=null;zoomAt(e.clientX,e.clientY,.5,true)}else tap0={t,x:e.clientX,y:e.clientY}}}
+addEventListener('pointerup',lift);addEventListener('pointercancel',lift);
+svg.addEventListener('click',e=>{if(moved){e.stopImmediatePropagation();e.preventDefault()}},true); // a drag is not a tap
+svg.addEventListener('dblclick',e=>e.preventDefault());
+const ghint=$('ghint');let ghT=0;
+svg.addEventListener('wheel',e=>{
+ if(!(e.ctrlKey||e.metaKey)){ghint.textContent=(navigator.platform.startsWith('Mac')?'\u2318':'Ctrl')+' + scroll to zoom the map';ghint.classList.add('on');clearTimeout(ghT);ghT=setTimeout(()=>ghint.classList.remove('on'),1200);return}
+ e.preventDefault();zoomAt(e.clientX,e.clientY,Math.exp(Math.max(-60,Math.min(60,e.deltaY*(e.deltaMode?16:1)))*.01))},{passive:false});
+document.querySelector('.zoom').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const r=svg.getBoundingClientRect();zoomAt(r.left+r.width/2,r.top+r.height/2,b.dataset.z==='in'?.5:2,true)});
 const ro=new ResizeObserver(draw);ro.observe(svg);
 chips();views();panel();draw();
 }
